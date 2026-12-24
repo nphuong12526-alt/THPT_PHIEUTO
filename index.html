@@ -300,7 +300,7 @@
       <div class="card">
         <h2>Hộp kết quả học sinh đã nộp</h2>
         <div class="notice">
-          Dữ liệu được đồng bộ từ Google Apps Script (nếu đã cấu hình URL) và lưu tạm tại trình duyệt hiện tại để kiểm tra nhanh.
+          Dữ liệu được đồng bộ từ Firebase Realtime Database và lưu tạm tại trình duyệt hiện tại để kiểm tra nhanh.
         </div>
         <div style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap">
           <button id="btnRefreshInbox">Tải lại kết quả</button>
@@ -330,6 +330,7 @@
   <script>
     const STORAGE_EXAMS = "thptqg_2026_exams_v4";
     const STORAGE_SUBS = "thptqg_2026_subs_v4";
+    const FIREBASE_DB_URL = "https://phieuto-2026-default-rtdb.asia-southeast1.firebasedatabase.app";
 
     const params = new URLSearchParams(location.search);
     const examIdParam = params.get("e") || "default";
@@ -623,7 +624,6 @@
       function normalizeP3(raw) {
         const s = String(raw || "").replace(/_/g, "").trim();
         if (!s) return "";
-        // Chuẩn hóa dấu phẩy thành dấu chấm để so sánh số thực theo quy chế THPTQG
         const normalized = s.replace(/,/g, ".");
         const num = Number(normalized);
         if (!Number.isNaN(num) && Number.isFinite(num)) {
@@ -815,6 +815,17 @@
       subs.unshift(record);
       saveSubs(subs);
 
+      try {
+        const { snapshotDataUrl, ...firebaseRecord } = record;
+        await fetch(`${FIREBASE_DB_URL}/submissions.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(firebaseRecord)
+        });
+      } catch (e) {
+        console.warn("Firebase POST lỗi:", e);
+      }
+
       if (exam.gasUrl) {
         try {
           await fetch(exam.gasUrl, {
@@ -836,18 +847,34 @@
       `;
     };
 
-    function renderInbox() {
-      const subs = loadSubs();
+    async function renderInbox() {
+      let subs = loadSubs();
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/submissions.json`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            subs = Object.entries(data)
+              .map(([fbKey, item]) => ({ ...item, _fbKey: fbKey }))
+              .reverse();
+          } else {
+            subs = [];
+          }
+        }
+      } catch (e) {
+        console.warn("Firebase GET lỗi, dùng cache tạm:", e);
+      }
+      window._inboxCache = subs;
       const tbody = document.getElementById("inboxBody");
       const preview = document.getElementById("snapshotPreviewArea");
       tbody.innerHTML = subs.map((r, idx) => `
         <tr>
-          <td>${r.time}</td>
-          <td>${r.studentCode}</td>
-          <td>${r.name}</td>
-          <td>${r.sbd}</td>
-          <td>${r.code}</td>
-          <td><strong>${r.score}</strong></td>
+          <td>${r.time || ""}</td>
+          <td>${r.studentCode || ""}</td>
+          <td>${r.name || ""}</td>
+          <td>${r.sbd || ""}</td>
+          <td>${r.code || ""}</td>
+          <td><strong>${r.score ?? ""}</strong></td>
           <td class="actions-cell">
             ${r.snapshotDataUrl ? `<button type="button" onclick="showSnapshot(${idx})">Xem ảnh phiếu</button>` : ""}
             <button type="button" class="danger" onclick="deleteSubmission(${idx})">Xóa</button>
@@ -858,7 +885,7 @@
     }
 
     window.showSnapshot = (idx) => {
-      const subs = loadSubs();
+      const subs = window._inboxCache || loadSubs();
       const r = subs[idx];
       if (!r || !r.snapshotDataUrl) return;
       document.getElementById("snapshotPreviewArea").innerHTML = `
@@ -869,18 +896,28 @@
       `;
     };
 
-    window.deleteSubmission = (idx) => {
+    window.deleteSubmission = async (idx) => {
+      const cached = window._inboxCache || loadSubs();
+      const target = cached[idx];
+      if (target?._fbKey) {
+        try {
+          await fetch(`${FIREBASE_DB_URL}/submissions/${target._fbKey}.json`, { method: "DELETE" });
+        } catch (e) {
+          console.warn("Firebase DELETE lỗi:", e);
+        }
+      }
       const subs = loadSubs();
-      if (idx < 0 || idx >= subs.length) return;
-      subs.splice(idx, 1);
-      saveSubs(subs);
+      if (idx >= 0 && idx < subs.length) {
+        subs.splice(idx, 1);
+        saveSubs(subs);
+      }
       document.getElementById("snapshotPreviewArea").innerHTML = "";
-      renderInbox();
+      await renderInbox();
     };
 
     document.getElementById("btnRefreshInbox").onclick = renderInbox;
     document.getElementById("btnExportCsv").onclick = () => {
-      const subs = loadSubs();
+      const subs = window._inboxCache || loadSubs();
       const rows = [["ThoiGian", "MaHS", "HoTen", "SBD", "MaDe", "Diem"]];
       subs.forEach(r => rows.push([r.time, r.studentCode, r.name, r.sbd, r.code, r.score]));
       const csv = rows.map(r => r.map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -890,7 +927,6 @@
       a.download = "ket-qua-thptqg-2026.csv";
       a.click();
     };
-
 
     async function copyText(text) {
       if (!text || text === "Chưa tạo link.") return;
@@ -924,6 +960,9 @@
     hydrateExamFromUrl();
     buildKeyGrids();
     buildSheet();
+    if (!isStudentLink) {
+      renderInbox();
+    }
   </script>
 </body>
 </html>
