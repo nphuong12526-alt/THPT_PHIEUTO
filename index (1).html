@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phiếu tô trắc nghiệm THPTQG 2026</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #cbd5e1;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --err: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { font-weight: 700; font-size: 16px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    button.danger { border-color: #fecaca; background: #fef2f2; color: var(--err); }
+    main { max-width: 1180px; margin: 20px auto; padding: 0 16px 56px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    h3 { margin: 18px 0 10px; font-size: 15px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .col-grid { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; }
+    .bubble-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 5px;
+      background: #fafbfc;
+      min-width: 34px;
+    }
+    .bubble-col .col-title { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .bubble {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid #475569;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      background: #fff;
+      color: #0f172a;
+    }
+    .bubble.filled { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    /* Phần I: câu xếp dọc, đáp án A B C D xếp ngang */
+    .part1-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .q-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fafbfc;
+    }
+    .q-box .q-num { font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+    .horiz-opts { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; }
+
+    /* Phần II: ý a, b, c, d xếp dọc */
+    .part2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .tf-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; margin-bottom: 4px; }
+    .tf-btns { display: flex; gap: 4px; }
+    .tf-btn {
+      padding: 2px 7px;
+      font-size: 11px;
+      border-radius: 6px;
+      border: 1px solid #64748b;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .tf-btn.active-d { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .tf-btn.active-s { background: var(--err); color: #fff; border-color: var(--err); }
+
+    /* Phần III: khoanh ô dọc theo từng cột (- , 0..9) */
+    .part3-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .p3-cols { display: flex; gap: 6px; justify-content: space-between; }
+    .p3-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px 3px;
+      background: #fff;
+      flex: 1;
+    }
+    .p3-val { font-size: 12px; font-weight: 700; margin-top: 4px; text-align: center; color: var(--accent); }
+
+    .link-box {
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      word-break: break-all;
+      margin-top: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid var(--line); padding: 8px; text-align: left; }
+    th { background: #f1f5f9; }
+    .notice { padding: 12px 14px; border-radius: 8px; background: var(--accent-soft); color: #1e3a8a; font-size: 14px; margin-bottom: 12px; }
+    .receipt { border: 2px solid var(--ok); background: #f0fdf4; border-radius: 12px; padding: 18px; margin-top: 16px; }
+    .sheet-snapshot {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+    .sheet-snapshot img {
+      max-width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      display: block;
+      background: #fff;
+    }
+    .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Phiếu tô trắc nghiệm THPTQG 2026</div>
+    <div class="tabs" id="teacherTabs">
+      <button class="active" data-tab="create">Tạo đề &amp; Link</button>
+      <button data-tab="sheet">Phiếu tô</button>
+      <button data-tab="inbox">Hộp kết quả</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel active" id="panel-create">
+      <div class="card">
+        <h2>Thiết lập đề thi và tô đáp án chuẩn</h2>
+        <div class="row">
+          <div>
+            <label>Tên đề thi</label>
+            <input id="examTitle" value="Đề ôn tập Toán THPTQG 2026 - Số 01" />
+          </div>
+          <div>
+            <label>Mã đề mặc định</label>
+            <input id="examCodeDefault" value="0101" maxlength="4" />
+          </div>
+          <div>
+            <label>Google Apps Script Web App URL</label>
+            <input id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Số câu Phần I</label>
+            <input id="p1Count" type="number" min="1" max="40" value="12" />
+          </div>
+          <div>
+            <label>Số câu Phần II</label>
+            <input id="p2Count" type="number" min="0" max="12" value="4" />
+          </div>
+          <div>
+            <label>Số câu Phần III</label>
+            <input id="p3Count" type="number" min="0" max="12" value="6" />
+          </div>
+        </div>
+
+        <h3>Tô đáp án chuẩn Phần I</h3>
+        <div class="part1-grid" id="keyP1Grid"></div>
+
+        <h3>Tô đáp án chuẩn Phần II</h3>
+        <div class="part2-grid" id="keyP2Grid"></div>
+
+        <h3>Tô đáp án chuẩn Phần III</h3>
+        <div class="part3-grid" id="keyP3Grid"></div>
+
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="primary" id="btnSaveExam">Lưu đề &amp; Tạo link gọn</button>
+          <button id="btnClearKey">Xóa toàn bộ ô tô đáp án</button>
+          <button id="btnOpenSheet">Mở thử phiếu tô</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
+          <div class="link-box" id="shareLinkBox" style="flex:1;margin-top:0">Chưa tạo link.</div>
+          <button type="button" id="btnCopyShareLink">Sao chép link</button>
+        </div>
+        <div id="copyStatus" style="font-size:12px;color:#15803d;margin-top:4px;min-height:18px"></div>
+
+        <h3>Tạo link riêng cho từng học sinh</h3>
+        <div class="row">
+          <div>
+            <label>Danh sách mã học sinh</label>
+            <textarea id="studentList" rows="3" placeholder="HS01&#10;HS02&#10;HS03"></textarea>
+          </div>
+        </div>
+        <button id="btnGenBatch">Sinh danh sách link riêng</button>
+        <div id="batchLinks" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-sheet">
+      <div class="card" id="sheetCaptureCard">
+        <h2 id="sheetTitle">Phiếu tô trắc nghiệm</h2>
+        <div class="row">
+          <div>
+            <label>Họ và tên học sinh</label>
+            <input id="studentName" placeholder="Nhập họ tên" />
+          </div>
+          <div>
+            <label>Mã học sinh</label>
+            <input id="studentCode" readonly />
+          </div>
+        </div>
+
+        <div class="meta-grid">
+          <div>
+            <h3>Số báo danh</h3>
+            <div class="col-grid" id="sbdGrid"></div>
+          </div>
+          <div>
+            <h3>Mã đề thi</h3>
+            <div class="col-grid" id="codeGrid"></div>
+          </div>
+        </div>
+
+        <h3>Phần I</h3>
+        <div class="part1-grid" id="part1Grid"></div>
+
+        <h3>Phần II</h3>
+        <div class="part2-grid" id="part2Grid"></div>
+
+        <h3>Phần III</h3>
+        <div class="part3-grid" id="part3Grid"></div>
+
+        <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="primary" id="btnSubmit">Nộp bài</button>
+        </div>
+        <div id="receiptArea"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-inbox">
+      <div class="card">
+        <h2>Hộp kết quả học sinh đã nộp</h2>
+        <div class="notice">
+          Dữ liệu được đồng bộ từ Firebase Realtime Database và lưu tạm tại trình duyệt hiện tại để kiểm tra nhanh.
+        </div>
+        <div style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap">
+          <button id="btnRefreshInbox">Tải lại kết quả</button>
+          <button id="btnExportCsv">Xuất CSV</button>
+        </div>
+        <div style="overflow:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Mã HS</th>
+                <th>Họ tên</th>
+                <th>SBD</th>
+                <th>Mã đề</th>
+                <th>Điểm</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="inboxBody"></tbody>
+          </table>
+        </div>
+        <div id="snapshotPreviewArea"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_EXAMS = "thptqg_2026_exams_v4";
+    const STORAGE_SUBS = "thptqg_2026_subs_v4";
+    const FIREBASE_DB_URL = "https://phieuto-2026-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    const params = new URLSearchParams(location.search);
+    const examIdParam = params.get("e") || "default";
+    const studentTokenParam = params.get("s") || "";
+    const isStudentLink = Boolean(params.get("s") || params.get("mode") === "student");
+
+    // Giải mã payload đề nén từ tham số ?d= (nếu có) để mở link trên mọi thiết bị
+    function decodeExamPayload(encoded) {
+      if (!encoded) return null;
+      try {
+        const b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+        const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+        const bytes = Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+        const json = new TextDecoder().decode(bytes);
+        return JSON.parse(json);
+      } catch {
+        return null;
+      }
+    }
+
+    function encodeExamPayload(exam) {
+      const compact = {
+        id: exam.id,
+        t: exam.title,
+        g: exam.gasUrl || "",
+        p1: exam.p1Count,
+        p2: exam.p2Count,
+        p3: exam.p3Count,
+        k: exam.key
+      };
+      const bytes = new TextEncoder().encode(JSON.stringify(compact));
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function hydrateExamFromUrl() {
+      const dParam = params.get("d");
+      const decoded = decodeExamPayload(dParam);
+      if (!decoded) return;
+      const exams = loadExams();
+      const id = decoded.id || examIdParam || "default";
+      exams[id] = {
+        id,
+        title: decoded.t || "Đề thi THPTQG 2026",
+        gasUrl: decoded.g || "",
+        p1Count: Number(decoded.p1) || 12,
+        p2Count: Number(decoded.p2) || 4,
+        p3Count: Number(decoded.p3) || 6,
+        key: decoded.k || { p1: {}, p2: {}, p3: {} }
+      };
+      saveExams(exams);
+    }
+
+    if (isStudentLink) {
+      document.getElementById("teacherTabs").style.display = "none";
+      switchTab("sheet");
+    }
+
+    function loadExams() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_EXAMS) || "{}"); } catch { return {}; }
+    }
+    function saveExams(data) { localStorage.setItem(STORAGE_EXAMS, JSON.stringify(data)); }
+    function loadSubs() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_SUBS) || "[]"); } catch { return []; }
+    }
+    function saveSubs(data) { localStorage.setItem(STORAGE_SUBS, JSON.stringify(data)); }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab));
+      if (tab === "inbox") renderInbox();
+    }
+
+    document.querySelectorAll(".tabs button").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    const P3_SYMBOLS = ["-", ",", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+    const keyState = { p1: {}, p2: {}, p3: {} };
+    const state = { sbd: Array(8).fill(""), code: Array(4).fill(""), p1: {}, p2: {}, p3: {} };
+
+    let activeExamId = examIdParam;
+
+    function getCounts() {
+      return {
+        p1Count: Math.max(1, Number(document.getElementById("p1Count").value) || 12),
+        p2Count: Math.max(0, Number(document.getElementById("p2Count").value) || 4),
+        p3Count: Math.max(0, Number(document.getElementById("p3Count").value) || 6)
+      };
+    }
+
+    function renderKeyPart1(containerId, targetObj, count) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      for (let i = 1; i <= count; i++) {
+        const box = document.createElement("div");
+        box.className = "q-box";
+        box.innerHTML = `<div class="q-num">Câu ${i}</div>`;
+        const opts = document.createElement("div");
+        opts.className = "horiz-opts";
+        ["A", "B", "C", "D"].forEach(opt => {
+          const b = document.createElement("div");
+          b.className = "bubble" + (targetObj[i] === opt ? " filled" : "");
+          b.textContent = opt;
+          b.onclick = () => {
+            targetObj[i] = targetObj[i] === opt ? "" : opt;
+            renderKeyPart1(containerId, targetObj, count);
+          };
+          opts.appendChild(b);
+        });
+        box.appendChild(opts);
+        el.appendChild(box);
+      }
+    }
+
+    function renderKeyPart2(containerId, targetObj, count) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      for (let i = 1; i <= count; i++) {
+        const box = document.createElement("div");
+        box.className = "q-box";
+        box.innerHTML = `<div class="q-num">Câu ${i}</div>`;
+        targetObj[i] = targetObj[i] || ["", "", "", ""];
+        ["a", "b", "c", "d"].forEach((lbl, idx) => {
+          const row = document.createElement("div");
+          row.className = "tf-row";
+          const cur = targetObj[i][idx];
+          row.innerHTML = `<span>${lbl}</span><div class="tf-btns"></div>`;
+          const btns = row.querySelector(".tf-btns");
+          const bd = document.createElement("button");
+          bd.type = "button";
+          bd.className = "tf-btn" + (cur === "Đ" ? " active-d" : "");
+          bd.textContent = "Đ";
+          bd.onclick = () => { targetObj[i][idx] = cur === "Đ" ? "" : "Đ"; renderKeyPart2(containerId, targetObj, count); };
+          const bs = document.createElement("button");
+          bs.type = "button";
+          bs.className = "tf-btn" + (cur === "S" ? " active-s" : "");
+          bs.textContent = "S";
+          bs.onclick = () => { targetObj[i][idx] = cur === "S" ? "" : "S"; renderKeyPart2(containerId, targetObj, count); };
+          btns.append(bd, bs);
+          box.appendChild(row);
+        });
+        el.appendChild(box);
+      }
+    }
+
+    function formatP3Value(cols) {
+      return (cols || []).map(v => v || "_").join("");
+    }
+
+    function renderKeyPart3(containerId, targetObj, count) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      for (let i = 1; i <= count; i++) {
+        targetObj[i] = targetObj[i] || ["", "", "", ""];
+        const box = document.createElement("div");
+        box.className = "q-box";
+        box.innerHTML = `<div class="q-num">Câu ${i}</div>`;
+        const colsWrap = document.createElement("div");
+        colsWrap.className = "p3-cols";
+        for (let c = 0; c < 4; c++) {
+          const col = document.createElement("div");
+          col.className = "p3-col";
+          P3_SYMBOLS.forEach(sym => {
+            const b = document.createElement("div");
+            b.className = "bubble" + (targetObj[i][c] === sym ? " filled" : "");
+            b.textContent = sym;
+            b.onclick = () => {
+              targetObj[i][c] = targetObj[i][c] === sym ? "" : sym;
+              renderKeyPart3(containerId, targetObj, count);
+            };
+            col.appendChild(b);
+          });
+          colsWrap.appendChild(col);
+        }
+        box.appendChild(colsWrap);
+        const val = document.createElement("div");
+        val.className = "p3-val";
+        val.textContent = formatP3Value(targetObj[i]);
+        box.appendChild(val);
+        el.appendChild(box);
+      }
+    }
+
+    function buildKeyGrids() {
+      const { p1Count, p2Count, p3Count } = getCounts();
+      renderKeyPart1("keyP1Grid", keyState.p1, p1Count);
+      renderKeyPart2("keyP2Grid", keyState.p2, p2Count);
+      renderKeyPart3("keyP3Grid", keyState.p3, p3Count);
+    }
+
+    ["p1Count", "p2Count", "p3Count"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        buildKeyGrids();
+        buildSheet();
+      });
+    });
+
+    document.getElementById("btnClearKey").onclick = () => {
+      keyState.p1 = {};
+      keyState.p2 = {};
+      keyState.p3 = {};
+      buildKeyGrids();
+    };
+
+    function getCurrentExam() {
+      const exams = loadExams();
+      if (exams[activeExamId]) return exams[activeExamId];
+      if (exams[examIdParam]) return exams[examIdParam];
+      const { p1Count, p2Count, p3Count } = getCounts();
+      return {
+        id: activeExamId,
+        title: document.getElementById("examTitle").value || "Đề thi THPTQG 2026",
+        gasUrl: document.getElementById("gasUrl").value.trim(),
+        p1Count,
+        p2Count,
+        p3Count,
+        key: JSON.parse(JSON.stringify(keyState))
+      };
+    }
+
+    function buildDigitGrid(containerId, arr, cols) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      for (let c = 0; c < cols; c++) {
+        const col = document.createElement("div");
+        col.className = "bubble-col";
+        const title = document.createElement("div");
+        title.className = "col-title";
+        title.textContent = "C" + (c + 1);
+        col.appendChild(title);
+        for (let d = 0; d <= 9; d++) {
+          const b = document.createElement("div");
+          b.className = "bubble" + (arr[c] === String(d) ? " filled" : "");
+          b.textContent = d;
+          b.onclick = () => {
+            arr[c] = arr[c] === String(d) ? "" : String(d);
+            buildDigitGrid(containerId, arr, cols);
+          };
+          col.appendChild(b);
+        }
+        el.appendChild(col);
+      }
+    }
+
+    function buildSheet() {
+      const exam = getCurrentExam();
+      document.getElementById("sheetTitle").textContent = exam.title;
+      document.getElementById("studentCode").value = studentTokenParam || "TỰ DO";
+
+      buildDigitGrid("sbdGrid", state.sbd, 8);
+      buildDigitGrid("codeGrid", state.code, 4);
+
+      renderKeyPart1("part1Grid", state.p1, exam.p1Count);
+      renderKeyPart2("part2Grid", state.p2, exam.p2Count);
+      renderKeyPart3("part3Grid", state.p3, exam.p3Count);
+    }
+
+    function evaluateDetails(exam) {
+      const key = exam.key || { p1: {}, p2: {}, p3: {} };
+      let score = 0;
+      const p1Status = {};
+      const p2Status = {};
+      const p3Status = {};
+
+      for (let i = 1; i <= exam.p1Count; i++) {
+        const k = key.p1?.[i] || "";
+        const a = state.p1[i] || "";
+        const ok = Boolean(k && a && a === k);
+        p1Status[i] = ok ? "ĐÚNG" : "SAI";
+        if (ok) score += 0.25;
+      }
+
+      const p2Weights = { 1: 0.1, 2: 0.25, 3: 0.5, 4: 1.0 };
+      for (let i = 1; i <= exam.p2Count; i++) {
+        const kArr = key.p2?.[i] || [];
+        const aArr = state.p2[i] || [];
+        let right = 0;
+        const itemFlags = [];
+        for (let k = 0; k < 4; k++) {
+          const ok = Boolean(kArr[k] && aArr[k] && aArr[k] === kArr[k]);
+          if (ok) right++;
+          itemFlags.push(ok ? "Đ" : "S");
+        }
+        p2Status[i] = { right, flags: itemFlags };
+        score += p2Weights[right] || 0;
+      }
+
+      function normalizeP3(raw) {
+        const s = String(raw || "").replace(/_/g, "").trim();
+        if (!s) return "";
+        const normalized = s.replace(/,/g, ".");
+        const num = Number(normalized);
+        if (!Number.isNaN(num) && Number.isFinite(num)) {
+          return String(num);
+        }
+        return normalized.replace(/\s+/g, "");
+      }
+
+      for (let i = 1; i <= exam.p3Count; i++) {
+        const kRaw = (key.p3?.[i] || []).join("");
+        const aRaw = (state.p3[i] || []).join("");
+        const kNorm = normalizeP3(kRaw);
+        const aNorm = normalizeP3(aRaw);
+        const ok = Boolean(kNorm && aNorm && aNorm === kNorm);
+        p3Status[i] = ok ? "ĐÚNG" : "SAI";
+        if (ok) score += 0.5;
+      }
+
+      return {
+        score: Number(score.toFixed(2)),
+        p1Status,
+        p2Status,
+        p3Status
+      };
+    }
+
+    function renderSheetSnapshotDataUrl(exam, record) {
+      const canvas = document.createElement("canvas");
+      const cols = 6;
+      const p1Rows = Math.ceil(exam.p1Count / cols);
+      const p2Rows = Math.ceil(exam.p2Count / 4);
+      const p3Rows = Math.ceil(exam.p3Count / 4);
+      canvas.width = 1000;
+      canvas.height = 290 + p1Rows * 46 + p2Rows * 74 + p3Rows * 70;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 18px system-ui, sans-serif";
+      ctx.fillText(exam.title, 24, 34);
+      ctx.font = "13px system-ui, sans-serif";
+      ctx.fillText(`Học sinh: ${record.name} (${record.studentCode})  |  SBD: ${record.sbd || "-"}  |  Mã đề: ${record.code || "-"}  |  Điểm: ${record.score}`, 24, 58);
+
+      let y = 92;
+      ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.fillText("Phần I", 24, y);
+      y += 18;
+      ctx.font = "12px system-ui, sans-serif";
+      for (let i = 1; i <= exam.p1Count; i++) {
+        const idx = i - 1;
+        const x = 24 + (idx % cols) * 160;
+        const ry = y + Math.floor(idx / cols) * 36;
+        const chosen = record.answers.p1[i] || "";
+        const st = record.grading?.p1Status?.[i] || "";
+        ctx.fillStyle = st === "ĐÚNG" ? "#15803d" : "#b91c1c";
+        ctx.fillText(`C${i} (${st}):`, x, ry + 14);
+        ctx.fillStyle = "#0f172a";
+        ["A", "B", "C", "D"].forEach((opt, k) => {
+          const bx = x + 84 + k * 18;
+          ctx.beginPath();
+          ctx.arc(bx, ry + 10, 7, 0, Math.PI * 2);
+          if (chosen === opt) {
+            ctx.fillStyle = st === "ĐÚNG" ? "#15803d" : "#b91c1c";
+            ctx.fill();
+            ctx.fillStyle = "#fff";
+          } else {
+            ctx.strokeStyle = "#475569";
+            ctx.stroke();
+            ctx.fillStyle = "#0f172a";
+          }
+          ctx.font = "10px system-ui, sans-serif";
+          ctx.fillText(opt, bx - 3, ry + 13);
+        });
+      }
+
+      y += p1Rows * 36 + 24;
+      ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.fillStyle = "#0f172a";
+      ctx.fillText("Phần II", 24, y);
+      y += 18;
+      for (let i = 1; i <= exam.p2Count; i++) {
+        const idx = i - 1;
+        const x = 24 + (idx % 4) * 235;
+        const ry = y + Math.floor(idx / 4) * 60;
+        const arr = record.answers.p2[i] || [];
+        const st = record.grading?.p2Status?.[i];
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.fillStyle = st && st.right === 4 ? "#15803d" : "#0f172a";
+        const detail = ["a","b","c","d"].map((l, k) => `${l}=${arr[k] || "-"}(${st?.flags?.[k] || "-"})`).join(" ");
+        ctx.fillText(`C${i} [${st?.right ?? 0}/4]: ${detail}`, x, ry + 14);
+      }
+
+      y += p2Rows * 60 + 24;
+      ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.fillStyle = "#0f172a";
+      ctx.fillText("Phần III", 24, y);
+      y += 18;
+      for (let i = 1; i <= exam.p3Count; i++) {
+        const idx = i - 1;
+        const x = 24 + (idx % 4) * 235;
+        const ry = y + Math.floor(idx / 4) * 44;
+        const colsVal = record.answers.p3[i] || [];
+        const st = record.grading?.p3Status?.[i] || "";
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.fillStyle = st === "ĐÚNG" ? "#15803d" : "#b91c1c";
+        ctx.fillText(`C${i}: ${formatP3Value(colsVal)} (${st})`, x, ry + 14);
+      }
+
+      return canvas.toDataURL("image/png");
+    }
+
+    function buildShareUrl(exam, studentCode) {
+      const base = location.origin && location.origin !== "null" ? location.origin + location.pathname : "index.html";
+      const payload = encodeExamPayload(exam);
+      const q = new URLSearchParams();
+      q.set("e", exam.id);
+      q.set("d", payload);
+      if (studentCode) q.set("s", studentCode);
+      else q.set("mode", "student");
+      return `${base}?${q.toString()}`;
+    }
+
+    document.getElementById("btnSaveExam").onclick = () => {
+      const id = "d" + Math.random().toString(36).slice(2, 7);
+      const { p1Count, p2Count, p3Count } = getCounts();
+      const exams = loadExams();
+      const exam = {
+        id,
+        title: document.getElementById("examTitle").value.trim() || "Đề thi THPTQG 2026",
+        gasUrl: document.getElementById("gasUrl").value.trim(),
+        p1Count,
+        p2Count,
+        p3Count,
+        key: JSON.parse(JSON.stringify(keyState))
+      };
+      exams[id] = exam;
+      saveExams(exams);
+      activeExamId = id;
+      const url = buildShareUrl(exam, "");
+      document.getElementById("shareLinkBox").textContent = url;
+      copyText(url);
+      history.replaceState(null, "", `?e=${encodeURIComponent(id)}`);
+    };
+
+    document.getElementById("btnGenBatch").onclick = () => {
+      const exam = getCurrentExam();
+      const lines = document.getElementById("studentList").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const wrap = document.getElementById("batchLinks");
+      wrap.innerHTML = lines.map((code, i) => {
+        const u = buildShareUrl(exam, code);
+        return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
+          <div class="link-box" style="flex:1;margin-top:0"><strong>${code}</strong>: <span id="batchUrl_${i}">${u}</span></div>
+          <button type="button" onclick="copyTextById('batchUrl_${i}')">Sao chép</button>
+        </div>`;
+      }).join("");
+    };
+
+    document.getElementById("btnOpenSheet").onclick = () => {
+      buildSheet();
+      switchTab("sheet");
+    };
+
+    document.getElementById("btnSubmit").onclick = async () => {
+      const exam = getCurrentExam();
+      const name = document.getElementById("studentName").value.trim() || "Học sinh";
+      const sbd = state.sbd.join("");
+      const code = state.code.join("");
+      const grading = evaluateDetails(exam);
+      const record = {
+        time: new Date().toLocaleString("vi-VN"),
+        examId: exam.id,
+        studentCode: studentTokenParam || "TỰ DO",
+        name,
+        sbd,
+        code,
+        score: grading.score,
+        grading,
+        answers: {
+          p1: JSON.parse(JSON.stringify(state.p1)),
+          p2: JSON.parse(JSON.stringify(state.p2)),
+          p3: JSON.parse(JSON.stringify(state.p3))
+        }
+      };
+      record.snapshotDataUrl = renderSheetSnapshotDataUrl(exam, record);
+
+      const subs = loadSubs();
+      subs.unshift(record);
+      saveSubs(subs);
+
+      try {
+        const { snapshotDataUrl, ...firebaseRecord } = record;
+        await fetch(`${FIREBASE_DB_URL}/submissions.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(firebaseRecord)
+        });
+      } catch (e) {
+        console.warn("Firebase POST lỗi:", e);
+      }
+
+      if (exam.gasUrl) {
+        try {
+          await fetch(exam.gasUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(record)
+          });
+        } catch {}
+      }
+
+      document.getElementById("receiptArea").innerHTML = `
+        <div class="receipt">
+          <strong>Đã nộp bài thành công</strong><br />
+          Học sinh: ${name} (${record.studentCode})<br />
+          SBD: ${sbd || "-"} | Mã đề: ${code || "-"}<br />
+          Điểm của bạn: <strong>${grading.score}</strong>
+        </div>
+      `;
+    };
+
+    async function renderInbox() {
+      let subs = loadSubs();
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/submissions.json`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            subs = Object.entries(data)
+              .map(([fbKey, item]) => ({ ...item, _fbKey: fbKey }))
+              .reverse();
+          } else {
+            subs = [];
+          }
+        }
+      } catch (e) {
+        console.warn("Firebase GET lỗi, dùng cache tạm:", e);
+      }
+      window._inboxCache = subs;
+      const tbody = document.getElementById("inboxBody");
+      const preview = document.getElementById("snapshotPreviewArea");
+      tbody.innerHTML = subs.map((r, idx) => `
+        <tr>
+          <td>${r.time || ""}</td>
+          <td>${r.studentCode || ""}</td>
+          <td>${r.name || ""}</td>
+          <td>${r.sbd || ""}</td>
+          <td>${r.code || ""}</td>
+          <td><strong>${r.score ?? ""}</strong></td>
+          <td class="actions-cell">
+            ${r.snapshotDataUrl ? `<button type="button" onclick="showSnapshot(${idx})">Xem ảnh phiếu</button>` : ""}
+            <button type="button" class="danger" onclick="deleteSubmission(${idx})">Xóa</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="7">Chưa có bài nộp.</td></tr>`;
+      if (!subs.length) preview.innerHTML = "";
+    }
+
+    window.showSnapshot = (idx) => {
+      const subs = window._inboxCache || loadSubs();
+      const r = subs[idx];
+      if (!r || !r.snapshotDataUrl) return;
+      document.getElementById("snapshotPreviewArea").innerHTML = `
+        <div class="sheet-snapshot">
+          <strong>Ảnh phiếu tô: ${r.name} (${r.studentCode})</strong>
+          <img src="${r.snapshotDataUrl}" alt="Ảnh phiếu tô của học sinh" />
+        </div>
+      `;
+    };
+
+    window.deleteSubmission = async (idx) => {
+      const cached = window._inboxCache || loadSubs();
+      const target = cached[idx];
+      if (target?._fbKey) {
+        try {
+          await fetch(`${FIREBASE_DB_URL}/submissions/${target._fbKey}.json`, { method: "DELETE" });
+        } catch (e) {
+          console.warn("Firebase DELETE lỗi:", e);
+        }
+      }
+      const subs = loadSubs();
+      if (idx >= 0 && idx < subs.length) {
+        subs.splice(idx, 1);
+        saveSubs(subs);
+      }
+      document.getElementById("snapshotPreviewArea").innerHTML = "";
+      await renderInbox();
+    };
+
+    document.getElementById("btnRefreshInbox").onclick = renderInbox;
+    document.getElementById("btnExportCsv").onclick = () => {
+      const subs = window._inboxCache || loadSubs();
+      const rows = [["ThoiGian", "MaHS", "HoTen", "SBD", "MaDe", "Diem"]];
+      subs.forEach(r => rows.push([r.time, r.studentCode, r.name, r.sbd, r.code, r.score]));
+      const csv = rows.map(r => r.map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "ket-qua-thptqg-2026.csv";
+      a.click();
+    };
+
+    async function copyText(text) {
+      if (!text || text === "Chưa tạo link.") return;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      const st = document.getElementById("copyStatus");
+      if (st) {
+        st.textContent = "Đã sao chép link vào bộ nhớ tạm.";
+        setTimeout(() => { st.textContent = ""; }, 2500);
+      }
+    }
+
+    window.copyTextById = (id) => {
+      const el = document.getElementById(id);
+      if (el) copyText(el.textContent.trim());
+    };
+
+    document.getElementById("btnCopyShareLink").onclick = () => {
+      const txt = document.getElementById("shareLinkBox").textContent.trim();
+      copyText(txt);
+    };
+
+    hydrateExamFromUrl();
+    buildKeyGrids();
+    buildSheet();
+    if (!isStudentLink) {
+      renderInbox();
+    }
+  </script>
+</body>
+</html>
