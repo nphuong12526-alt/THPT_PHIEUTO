@@ -52,6 +52,8 @@
     button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
     button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
     button.danger { border-color: #fecaca; background: #fef2f2; color: var(--err); }
+    button.lock-btn.locked { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     main { max-width: 1180px; margin: 20px auto; padding: 0 16px 56px; }
     .panel { display: none; }
     .panel.active { display: block; }
@@ -177,7 +179,31 @@
       display: block;
       background: #fff;
     }
-    .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+    .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .stats-box {
+      margin-top: 20px;
+      border-top: 2px solid var(--line);
+      padding-top: 14px;
+    }
+    .stats-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .stats-toolbar input, .stats-toolbar select { max-width: 240px; }
+    .badge-lock {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #fef3c7;
+      color: #92400e;
+      margin-left: 4px;
+    }
+    .muted-sub { font-size: 11px; color: var(--muted); display: block; }
   </style>
 </head>
 <body>
@@ -300,7 +326,7 @@
       <div class="card">
         <h2>Hộp kết quả học sinh đã nộp</h2>
         <div class="notice">
-          Dữ liệu được đồng bộ từ Firebase Realtime Database và lưu tạm tại trình duyệt hiện tại để kiểm tra nhanh.
+          Dữ liệu được đồng bộ từ Firebase Realtime Database và lưu tạm tại trình duyệt hiện tại để kiểm tra nhanh. Kết quả đang khóa (🔒) sẽ không thể xóa.
         </div>
         <div style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap">
           <button id="btnRefreshInbox">Tải lại kết quả</button>
@@ -323,6 +349,36 @@
           </table>
         </div>
         <div id="snapshotPreviewArea"></div>
+
+        <div class="stats-box">
+          <h3>Thống kê / Tổng hợp theo Số báo danh (kèm từng phần)</h3>
+          <div class="stats-toolbar">
+            <input id="sbdFilterInput" placeholder="Lọc nhanh theo SBD..." />
+            <select id="sbdSelect">
+              <option value="">-- Tất cả SBD --</option>
+            </select>
+            <button type="button" id="btnClearSbdFilter">Bỏ lọc</button>
+          </div>
+          <div style="overflow:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>SBD</th>
+                  <th>Họ tên gần nhất</th>
+                  <th>Số lần</th>
+                  <th>TB Phần I</th>
+                  <th>TB Phần II</th>
+                  <th>TB Phần III</th>
+                  <th>Cao / Thấp / TB</th>
+                  <th>Lần gần nhất</th>
+                  <th>Chi tiết</th>
+                </tr>
+              </thead>
+              <tbody id="sbdStatsBody"></tbody>
+            </table>
+          </div>
+          <div id="sbdHistoryArea" style="margin-top:12px"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -337,7 +393,6 @@
     const studentTokenParam = params.get("s") || "";
     const isStudentLink = Boolean(params.get("s") || params.get("mode") === "student");
 
-    // Giải mã payload đề nén từ tham số ?d= (nếu có) để mở link trên mọi thiết bị
     function decodeExamPayload(encoded) {
       if (!encoded) return null;
       try {
@@ -594,6 +649,10 @@
     function evaluateDetails(exam) {
       const key = exam.key || { p1: {}, p2: {}, p3: {} };
       let score = 0;
+      let p1Score = 0, p2Score = 0, p3Score = 0;
+      let p1Right = 0, p1Total = exam.p1Count || 0;
+      let p2RightFlags = 0, p2TotalFlags = (exam.p2Count || 0) * 4;
+      let p3Right = 0, p3Total = exam.p3Count || 0;
       const p1Status = {};
       const p2Status = {};
       const p3Status = {};
@@ -603,7 +662,7 @@
         const a = state.p1[i] || "";
         const ok = Boolean(k && a && a === k);
         p1Status[i] = ok ? "ĐÚNG" : "SAI";
-        if (ok) score += 0.25;
+        if (ok) { score += 0.25; p1Score += 0.25; p1Right++; }
       }
 
       const p2Weights = { 1: 0.1, 2: 0.25, 3: 0.5, 4: 1.0 };
@@ -614,11 +673,13 @@
         const itemFlags = [];
         for (let k = 0; k < 4; k++) {
           const ok = Boolean(kArr[k] && aArr[k] && aArr[k] === kArr[k]);
-          if (ok) right++;
+          if (ok) { right++; p2RightFlags++; }
           itemFlags.push(ok ? "Đ" : "S");
         }
         p2Status[i] = { right, flags: itemFlags };
-        score += p2Weights[right] || 0;
+        const w = p2Weights[right] || 0;
+        score += w;
+        p2Score += w;
       }
 
       function normalizeP3(raw) {
@@ -639,14 +700,52 @@
         const aNorm = normalizeP3(aRaw);
         const ok = Boolean(kNorm && aNorm && aNorm === kNorm);
         p3Status[i] = ok ? "ĐÚNG" : "SAI";
-        if (ok) score += 0.5;
+        if (ok) { score += 0.5; p3Score += 0.5; p3Right++; }
       }
 
       return {
         score: Number(score.toFixed(2)),
+        partSummary: {
+          p1: { score: Number(p1Score.toFixed(2)), right: p1Right, total: p1Total },
+          p2: { score: Number(p2Score.toFixed(2)), rightFlags: p2RightFlags, totalFlags: p2TotalFlags },
+          p3: { score: Number(p3Score.toFixed(2)), right: p3Right, total: p3Total }
+        },
         p1Status,
         p2Status,
         p3Status
+      };
+    }
+
+    function computeRecordParts(record) {
+      if (record.grading?.partSummary) {
+        return record.grading.partSummary;
+      }
+      const g = record.grading || {};
+      const p1Keys = Object.keys(g.p1Status || {});
+      const p1Right = p1Keys.filter(k => g.p1Status[k] === "ĐÚNG").length;
+      const p1Total = p1Keys.length || Object.keys(record.answers?.p1 || {}).length;
+      const p1Score = Number((p1Right * 0.25).toFixed(2));
+
+      const p2Weights = { 1: 0.1, 2: 0.25, 3: 0.5, 4: 1.0 };
+      const p2Keys = Object.keys(g.p2Status || {});
+      let p2Score = 0, p2RightFlags = 0;
+      p2Keys.forEach(k => {
+        const item = g.p2Status[k] || {};
+        const r = Number(item.right) || 0;
+        p2Score += p2Weights[r] || 0;
+        p2RightFlags += r;
+      });
+      const p2Total = p2Keys.length || Object.keys(record.answers?.p2 || {}).length;
+
+      const p3Keys = Object.keys(g.p3Status || {});
+      const p3Right = p3Keys.filter(k => g.p3Status[k] === "ĐÚNG").length;
+      const p3Total = p3Keys.length || Object.keys(record.answers?.p3 || {}).length;
+      const p3Score = Number((p3Right * 0.5).toFixed(2));
+
+      return {
+        p1: { score: p1Score, right: p1Right, total: p1Total },
+        p2: { score: Number(p2Score.toFixed(2)), rightFlags: p2RightFlags, totalFlags: p2Total * 4 },
+        p3: { score: p3Score, right: p3Right, total: p3Total }
       };
     }
 
@@ -807,6 +906,7 @@
         sbd,
         code,
         score: grading.score,
+        locked: false,
         grading,
         answers: {
           p1: JSON.parse(JSON.stringify(state.p1)),
@@ -852,6 +952,147 @@
       `;
     };
 
+    function avg(arr) {
+      return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+    }
+
+    function renderSbdStats(subs) {
+      const filterText = (document.getElementById("sbdFilterInput")?.value || "").trim().toLowerCase();
+      const selectedSbd = document.getElementById("sbdSelect")?.value || "";
+
+      const groups = new Map();
+      subs.forEach(r => {
+        const sbdKey = (r.sbd || "").trim() || "(Chưa nhập SBD)";
+        const scoreNum = Number(r.score);
+        const parts = computeRecordParts(r);
+        if (!groups.has(sbdKey)) {
+          groups.set(sbdKey, {
+            sbd: sbdKey,
+            latestName: r.name || "Học sinh",
+            latestTime: r.time || "",
+            scores: Number.isFinite(scoreNum) ? [scoreNum] : [],
+            p1Scores: [parts.p1.score],
+            p2Scores: [parts.p2.score],
+            p3Scores: [parts.p3.score],
+            p1Acc: parts.p1.total ? [parts.p1.right / parts.p1.total] : [],
+            p2Acc: parts.p2.totalFlags ? [parts.p2.rightFlags / parts.p2.totalFlags] : [],
+            p3Acc: parts.p3.total ? [parts.p3.right / parts.p3.total] : [],
+            records: [r]
+          });
+        } else {
+          const g = groups.get(sbdKey);
+          if (Number.isFinite(scoreNum)) g.scores.push(scoreNum);
+          g.p1Scores.push(parts.p1.score);
+          g.p2Scores.push(parts.p2.score);
+          g.p3Scores.push(parts.p3.score);
+          if (parts.p1.total) g.p1Acc.push(parts.p1.right / parts.p1.total);
+          if (parts.p2.totalFlags) g.p2Acc.push(parts.p2.rightFlags / parts.p2.totalFlags);
+          if (parts.p3.total) g.p3Acc.push(parts.p3.right / parts.p3.total);
+          g.records.push(r);
+          if (!g.latestTime && r.time) g.latestTime = r.time;
+          if (r.name) g.latestName = r.name;
+        }
+      });
+
+      const allSbds = Array.from(groups.keys()).sort((a, b) => a.localeCompare(b, "vi"));
+      const selectEl = document.getElementById("sbdSelect");
+      if (selectEl) {
+        selectEl.innerHTML = `<option value="">-- Tất cả SBD (${allSbds.length}) --</option>` +
+          allSbds.map(s => `<option value="${s.replace(/"/g, "&quot;")}" ${s === selectedSbd ? "selected" : ""}>${s}</option>`).join("");
+      }
+
+      const rows = Array.from(groups.values()).filter(g => {
+        if (selectedSbd && g.sbd !== selectedSbd) return false;
+        if (filterText && !g.sbd.toLowerCase().includes(filterText) && !g.latestName.toLowerCase().includes(filterText)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById("sbdStatsBody");
+      if (!tbody) return;
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="9">Chưa có dữ liệu thống kê theo SBD.</td></tr>`;
+        return;
+      }
+
+      const fmtPart = (scores, acc) => {
+        const sAvg = avg(scores);
+        const aAvg = avg(acc);
+        const sText = sAvg !== null ? sAvg.toFixed(2) : "-";
+        const aText = aAvg !== null ? `${Math.round(aAvg * 100)}% đúng` : "";
+        return `<strong>${sText}</strong>${aText ? `<span class="muted-sub">${aText}</span>` : ""}`;
+      };
+
+      tbody.innerHTML = rows.map(g => {
+        const count = g.records.length;
+        const maxScore = g.scores.length ? Math.max(...g.scores).toFixed(2) : "-";
+        const minScore = g.scores.length ? Math.min(...g.scores).toFixed(2) : "-";
+        const avgScore = g.scores.length ? avg(g.scores).toFixed(2) : "-";
+        return `
+          <tr>
+            <td><strong>${g.sbd}</strong></td>
+            <td>${g.latestName}</td>
+            <td>${count}</td>
+            <td>${fmtPart(g.p1Scores, g.p1Acc)}</td>
+            <td>${fmtPart(g.p2Scores, g.p2Acc)}</td>
+            <td>${fmtPart(g.p3Scores, g.p3Acc)}</td>
+            <td><strong>${maxScore}</strong> / ${minScore} / ${avgScore}</td>
+            <td>${g.latestTime || "-"}</td>
+            <td><button type="button" onclick="showSbdHistory('${encodeURIComponent(g.sbd)}')">Xem ${count} lần</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.showSbdHistory = (encodedSbd) => {
+      const sbdKey = decodeURIComponent(encodedSbd);
+      const subs = window._inboxCache || loadSubs();
+      const matched = subs.filter(r => ((r.sbd || "").trim() || "(Chưa nhập SBD)") === sbdKey);
+      const area = document.getElementById("sbdHistoryArea");
+      if (!area) return;
+      if (!matched.length) {
+        area.innerHTML = "";
+        return;
+      }
+      area.innerHTML = `
+        <div class="sheet-snapshot">
+          <strong>Lịch sử thi của SBD ${sbdKey} (${matched.length} lần)</strong>
+          <table style="margin-top:8px">
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Họ tên</th>
+                <th>Mã đề</th>
+                <th>Phần I</th>
+                <th>Phần II</th>
+                <th>Phần III</th>
+                <th>Tổng điểm</th>
+                <th>Trạng thái</th>
+                <th>Phiếu tô</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${matched.map(r => {
+                const p = computeRecordParts(r);
+                return `
+                  <tr>
+                    <td>${r.time || "-"}</td>
+                    <td>${r.name || "Học sinh"}</td>
+                    <td>${r.code || "-"}</td>
+                    <td>${p.p1.score} <span class="muted-sub">${p.p1.right}/${p.p1.total} câu</span></td>
+                    <td>${p.p2.score} <span class="muted-sub">${p.p2.rightFlags}/${p.p2.totalFlags} ý</span></td>
+                    <td>${p.p3.score} <span class="muted-sub">${p.p3.right}/${p.p3.total} câu</span></td>
+                    <td><strong>${r.score ?? "-"}</strong></td>
+                    <td>${r.locked ? "🔒 Đã khóa" : "🔓 Mở"}</td>
+                    <td>${(r.snapshotDataUrl || r.answers) ? `<button type="button" onclick="showSnapshotByKey('${encodeURIComponent(r._fbKey || "")}', ${subs.indexOf(r)})">Xem phiếu</button>` : "-"}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    };
+
     async function renderInbox() {
       let subs = loadSubs();
       try {
@@ -860,7 +1101,7 @@
           const data = await res.json();
           if (data && typeof data === "object") {
             subs = Object.entries(data)
-              .map(([fbKey, item]) => ({ ...item, _fbKey: fbKey }))
+              .map(([fbKey, item]) => ({ ...item, _fbKey: fbKey, locked: Boolean(item?.locked) }))
               .reverse();
           } else {
             subs = [];
@@ -872,22 +1113,54 @@
       window._inboxCache = subs;
       const tbody = document.getElementById("inboxBody");
       const preview = document.getElementById("snapshotPreviewArea");
-      tbody.innerHTML = subs.map((r, idx) => `
-        <tr>
-          <td>${r.time || ""}</td>
-          <td>${r.studentCode || ""}</td>
-          <td>${r.name || ""}</td>
-          <td>${r.sbd || ""}</td>
-          <td>${r.code || ""}</td>
-          <td><strong>${r.score ?? ""}</strong></td>
-          <td class="actions-cell">
-            ${(r.snapshotDataUrl || r.answers) ? `<button type="button" onclick="showSnapshot(${idx})">Xem ảnh phiếu</button>` : ""}
-            <button type="button" class="danger" onclick="deleteSubmission(${idx})">Xóa</button>
-          </td>
-        </tr>
-      `).join("") || `<tr><td colspan="7">Chưa có bài nộp.</td></tr>`;
+      tbody.innerHTML = subs.map((r, idx) => {
+        const isLocked = Boolean(r.locked);
+        return `
+          <tr>
+            <td>${r.time || ""}</td>
+            <td>${r.studentCode || ""}</td>
+            <td>${r.name || ""}</td>
+            <td>${r.sbd || ""}</td>
+            <td>${r.code || ""}</td>
+            <td><strong>${r.score ?? ""}</strong>${isLocked ? `<span class="badge-lock">🔒</span>` : ""}</td>
+            <td class="actions-cell">
+              ${(r.snapshotDataUrl || r.answers) ? `<button type="button" onclick="showSnapshot(${idx})">Xem ảnh phiếu</button>` : ""}
+              <button type="button" class="lock-btn ${isLocked ? "locked" : ""}" title="${isLocked ? "Mở khóa kết quả" : "Khóa kết quả"}" onclick="toggleLockSubmission(${idx})">${isLocked ? "🔒" : "🔓"}</button>
+              <button type="button" class="danger" ${isLocked ? "disabled title='Kết quả đang khóa, mở khóa trước khi xóa'" : ""} onclick="deleteSubmission(${idx})">Xóa</button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7">Chưa có bài nộp.</td></tr>`;
       if (!subs.length) preview.innerHTML = "";
+      renderSbdStats(subs);
     }
+
+    window.toggleLockSubmission = async (idx) => {
+      const cached = window._inboxCache || loadSubs();
+      const target = cached[idx];
+      if (!target) return;
+      const nextLocked = !Boolean(target.locked);
+      target.locked = nextLocked;
+
+      if (target._fbKey) {
+        try {
+          await fetch(`${FIREBASE_DB_URL}/submissions/${target._fbKey}/locked.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(nextLocked)
+          });
+        } catch (e) {
+          console.warn("Firebase LOCK PATCH/PUT lỗi:", e);
+        }
+      }
+
+      const subs = loadSubs();
+      if (subs[idx]) {
+        subs[idx].locked = nextLocked;
+        saveSubs(subs);
+      }
+      await renderInbox();
+    };
 
     function buildSnapshotForRecord(record) {
       if (record.snapshotDataUrl) return record.snapshotDataUrl;
@@ -929,6 +1202,22 @@
       });
     }
 
+    window.showSnapshotByKey = (encodedKey, fallbackIdx) => {
+      const fbKey = decodeURIComponent(encodedKey || "");
+      const subs = window._inboxCache || loadSubs();
+      let idx = -1;
+      if (fbKey) {
+        idx = subs.findIndex(item => item._fbKey === fbKey);
+      }
+      if (idx === -1 && typeof fallbackIdx === "number" && fallbackIdx >= 0 && fallbackIdx < subs.length) {
+        idx = fallbackIdx;
+      }
+      if (idx !== -1) {
+        window.showSnapshot(idx);
+        document.getElementById("snapshotPreviewArea")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    };
+
     window.showSnapshot = (idx) => {
       const subs = window._inboxCache || loadSubs();
       const r = subs[idx];
@@ -946,7 +1235,12 @@
     window.deleteSubmission = async (idx) => {
       const cached = window._inboxCache || loadSubs();
       const target = cached[idx];
-      if (target?._fbKey) {
+      if (!target) return;
+      if (target.locked) {
+        alert("Kết quả này đang bị khóa. Hãy mở khóa (🔓) trước khi xóa.");
+        return;
+      }
+      if (target._fbKey) {
         try {
           await fetch(`${FIREBASE_DB_URL}/submissions/${target._fbKey}.json`, { method: "DELETE" });
         } catch (e) {
@@ -962,11 +1256,29 @@
       await renderInbox();
     };
 
+    document.getElementById("sbdFilterInput")?.addEventListener("input", () => {
+      renderSbdStats(window._inboxCache || loadSubs());
+    });
+    document.getElementById("sbdSelect")?.addEventListener("change", () => {
+      renderSbdStats(window._inboxCache || loadSubs());
+    });
+    document.getElementById("btnClearSbdFilter")?.addEventListener("click", () => {
+      const inp = document.getElementById("sbdFilterInput");
+      const sel = document.getElementById("sbdSelect");
+      if (inp) inp.value = "";
+      if (sel) sel.value = "";
+      document.getElementById("sbdHistoryArea").innerHTML = "";
+      renderSbdStats(window._inboxCache || loadSubs());
+    });
+
     document.getElementById("btnRefreshInbox").onclick = renderInbox;
     document.getElementById("btnExportCsv").onclick = () => {
       const subs = window._inboxCache || loadSubs();
-      const rows = [["ThoiGian", "MaHS", "HoTen", "SBD", "MaDe", "Diem"]];
-      subs.forEach(r => rows.push([r.time, r.studentCode, r.name, r.sbd, r.code, r.score]));
+      const rows = [["ThoiGian", "MaHS", "HoTen", "SBD", "MaDe", "PhanI", "PhanII", "PhanIII", "Diem", "TrangThaiKhoa"]];
+      subs.forEach(r => {
+        const p = computeRecordParts(r);
+        rows.push([r.time, r.studentCode, r.name, r.sbd, r.code, p.p1.score, p.p2.score, p.p3.score, r.score, r.locked ? "Khoa" : "Mo"]);
+      });
       const csv = rows.map(r => r.map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
