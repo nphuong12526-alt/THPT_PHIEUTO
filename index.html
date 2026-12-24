@@ -651,11 +651,16 @@
     }
 
     function renderSheetSnapshotDataUrl(exam, record) {
+      const answers = record.answers || { p1: {}, p2: {}, p3: {} };
+      const p1Ans = answers.p1 || {};
+      const p2Ans = answers.p2 || {};
+      const p3Ans = answers.p3 || {};
+
       const canvas = document.createElement("canvas");
       const cols = 6;
-      const p1Rows = Math.ceil(exam.p1Count / cols);
-      const p2Rows = Math.ceil(exam.p2Count / 4);
-      const p3Rows = Math.ceil(exam.p3Count / 4);
+      const p1Rows = Math.max(1, Math.ceil(exam.p1Count / cols));
+      const p2Rows = Math.max(0, Math.ceil(exam.p2Count / 4));
+      const p3Rows = Math.max(0, Math.ceil(exam.p3Count / 4));
       canvas.width = 1000;
       canvas.height = 290 + p1Rows * 46 + p2Rows * 74 + p3Rows * 70;
       const ctx = canvas.getContext("2d");
@@ -665,9 +670,9 @@
 
       ctx.fillStyle = "#0f172a";
       ctx.font = "bold 18px system-ui, sans-serif";
-      ctx.fillText(exam.title, 24, 34);
+      ctx.fillText(exam.title || "Phiếu tô trắc nghiệm", 24, 34);
       ctx.font = "13px system-ui, sans-serif";
-      ctx.fillText(`Học sinh: ${record.name} (${record.studentCode})  |  SBD: ${record.sbd || "-"}  |  Mã đề: ${record.code || "-"}  |  Điểm: ${record.score}`, 24, 58);
+      ctx.fillText(`Học sinh: ${record.name || "Học sinh"} (${record.studentCode || "TỰ DO"})  |  SBD: ${record.sbd || "-"}  |  Mã đề: ${record.code || "-"}  |  Điểm: ${record.score ?? "-"}`, 24, 58);
 
       let y = 92;
       ctx.font = "bold 14px system-ui, sans-serif";
@@ -678,10 +683,10 @@
         const idx = i - 1;
         const x = 24 + (idx % cols) * 160;
         const ry = y + Math.floor(idx / cols) * 36;
-        const chosen = record.answers.p1[i] || "";
+        const chosen = p1Ans[i] || "";
         const st = record.grading?.p1Status?.[i] || "";
         ctx.fillStyle = st === "ĐÚNG" ? "#15803d" : "#b91c1c";
-        ctx.fillText(`C${i} (${st}):`, x, ry + 14);
+        ctx.fillText(`C${i}${st ? ` (${st})` : ""}:`, x, ry + 14);
         ctx.fillStyle = "#0f172a";
         ["A", "B", "C", "D"].forEach((opt, k) => {
           const bx = x + 84 + k * 18;
@@ -710,11 +715,11 @@
         const idx = i - 1;
         const x = 24 + (idx % 4) * 235;
         const ry = y + Math.floor(idx / 4) * 60;
-        const arr = record.answers.p2[i] || [];
+        const arr = p2Ans[i] || [];
         const st = record.grading?.p2Status?.[i];
         ctx.font = "12px system-ui, sans-serif";
         ctx.fillStyle = st && st.right === 4 ? "#15803d" : "#0f172a";
-        const detail = ["a","b","c","d"].map((l, k) => `${l}=${arr[k] || "-"}(${st?.flags?.[k] || "-"})`).join(" ");
+        const detail = ["a","b","c","d"].map((l, k) => `${l}=${arr[k] || "-"}${st?.flags?.[k] ? `(${st.flags[k]})` : ""}`).join(" ");
         ctx.fillText(`C${i} [${st?.right ?? 0}/4]: ${detail}`, x, ry + 14);
       }
 
@@ -727,11 +732,11 @@
         const idx = i - 1;
         const x = 24 + (idx % 4) * 235;
         const ry = y + Math.floor(idx / 4) * 44;
-        const colsVal = record.answers.p3[i] || [];
+        const colsVal = p3Ans[i] || [];
         const st = record.grading?.p3Status?.[i] || "";
         ctx.font = "12px system-ui, sans-serif";
         ctx.fillStyle = st === "ĐÚNG" ? "#15803d" : "#b91c1c";
-        ctx.fillText(`C${i}: ${formatP3Value(colsVal)} (${st})`, x, ry + 14);
+        ctx.fillText(`C${i}: ${formatP3Value(colsVal)}${st ? ` (${st})` : ""}`, x, ry + 14);
       }
 
       return canvas.toDataURL("image/png");
@@ -876,7 +881,7 @@
           <td>${r.code || ""}</td>
           <td><strong>${r.score ?? ""}</strong></td>
           <td class="actions-cell">
-            ${r.snapshotDataUrl ? `<button type="button" onclick="showSnapshot(${idx})">Xem ảnh phiếu</button>` : ""}
+            ${(r.snapshotDataUrl || r.answers) ? `<button type="button" onclick="showSnapshot(${idx})">Xem ảnh phiếu</button>` : ""}
             <button type="button" class="danger" onclick="deleteSubmission(${idx})">Xóa</button>
           </td>
         </tr>
@@ -884,14 +889,56 @@
       if (!subs.length) preview.innerHTML = "";
     }
 
+    function buildSnapshotForRecord(record) {
+      if (record.snapshotDataUrl) return record.snapshotDataUrl;
+      const answers = record.answers || { p1: {}, p2: {}, p3: {} };
+      const exams = loadExams();
+      const savedExam = exams[record.examId];
+      const p1Count = Math.max(
+        Number(savedExam?.p1Count) || 0,
+        Object.keys(answers.p1 || {}).length,
+        12
+      );
+      const p2Count = Math.max(
+        Number(savedExam?.p2Count) || 0,
+        Object.keys(answers.p2 || {}).length,
+        4
+      );
+      const p3Count = Math.max(
+        Number(savedExam?.p3Count) || 0,
+        Object.keys(answers.p3 || {}).length,
+        6
+      );
+      const exam = savedExam || {
+        id: record.examId || "default",
+        title: `Phiếu tô - Mã đề ${record.code || "-"}`,
+        p1Count,
+        p2Count,
+        p3Count,
+        key: { p1: {}, p2: {}, p3: {} }
+      };
+      return renderSheetSnapshotDataUrl(exam, {
+        ...record,
+        studentCode: record.studentCode || "TỰ DO",
+        name: record.name || "Học sinh",
+        answers: {
+          p1: answers.p1 || {},
+          p2: answers.p2 || {},
+          p3: answers.p3 || {}
+        }
+      });
+    }
+
     window.showSnapshot = (idx) => {
       const subs = window._inboxCache || loadSubs();
       const r = subs[idx];
-      if (!r || !r.snapshotDataUrl) return;
+      if (!r) return;
+      const dataUrl = buildSnapshotForRecord(r);
+      if (!dataUrl) return;
       document.getElementById("snapshotPreviewArea").innerHTML = `
         <div class="sheet-snapshot">
-          <strong>Ảnh phiếu tô: ${r.name} (${r.studentCode})</strong>
-          <img src="${r.snapshotDataUrl}" alt="Ảnh phiếu tô của học sinh" />
+          <strong>Ảnh phiếu tô: ${r.name || "Học sinh"} (${r.studentCode || "TỰ DO"})</strong>
+          <img src="${dataUrl}" alt="Ảnh phiếu tô của học sinh" />
         </div>
       `;
     };
