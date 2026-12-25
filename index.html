@@ -53,10 +53,15 @@
     button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
     button.danger { border-color: #fecaca; background: #fef2f2; color: var(--err); }
     button.lock-btn.locked { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    button.small { padding: 5px 10px; font-size: 12px; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    main { max-width: 1180px; margin: 20px auto; padding: 0 16px 56px; }
-    .panel { display: none; }
-    .panel.active { display: block; }
+    main { max-width: 1220px; margin: 20px auto; padding: 0 16px 56px; }
+    .panel { display: none; opacity: 0; transform: translateY(4px); }
+    .panel.active { display: block; animation: panelFadeIn 0.18s ease-out forwards; }
+    @keyframes panelFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     .card {
       background: var(--card);
       border: 1px solid var(--line);
@@ -107,7 +112,6 @@
     }
     .bubble.filled { background: var(--ink); color: #fff; border-color: var(--ink); }
 
-    /* Phần I: câu xếp dọc, đáp án A B C D xếp ngang */
     .part1-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
     .q-box {
       border: 1px solid var(--line);
@@ -118,7 +122,6 @@
     .q-box .q-num { font-weight: 700; font-size: 13px; margin-bottom: 6px; }
     .horiz-opts { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; }
 
-    /* Phần II: ý a, b, c, d xếp dọc */
     .part2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
     .tf-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; margin-bottom: 4px; }
     .tf-btns { display: flex; gap: 4px; }
@@ -134,7 +137,6 @@
     .tf-btn.active-d { background: var(--ok); color: #fff; border-color: var(--ok); }
     .tf-btn.active-s { background: var(--err); color: #fff; border-color: var(--err); }
 
-    /* Phần III: khoanh ô dọc theo từng cột (- , 0..9) */
     .part3-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
     .p3-cols { display: flex; gap: 6px; justify-content: space-between; }
     .p3-col {
@@ -156,12 +158,12 @@
       border-radius: 8px;
       padding: 10px 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 13px;
+      font-size: 12px;
       word-break: break-all;
       margin-top: 8px;
     }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { border: 1px solid var(--line); padding: 8px; text-align: left; }
+    th, td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
     th { background: #f1f5f9; }
     .notice { padding: 12px 14px; border-radius: 8px; background: var(--accent-soft); color: #1e3a8a; font-size: 14px; margin-bottom: 12px; }
     .receipt { border: 2px solid var(--ok); background: #f0fdf4; border-radius: 12px; padding: 18px; margin-top: 16px; }
@@ -178,6 +180,7 @@
       border-radius: 6px;
       display: block;
       background: #fff;
+      margin-top: 8px;
     }
     .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .stats-box {
@@ -204,13 +207,27 @@
       margin-left: 4px;
     }
     .muted-sub { font-size: 11px; color: var(--muted); display: block; }
+    .editor-box {
+      margin-top: 14px;
+      border: 2px solid var(--accent);
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">Phiếu tô trắc nghiệm THPTQG 2026</div>
+    <div class="tabs" id="studentTabs" style="display:none">
+      <button class="active" data-stab="sheet">Nhập đáp án</button>
+      <button data-stab="history">Tra cứu lịch sử theo SBD</button>
+    </div>
     <div class="tabs" id="teacherTabs">
       <button class="active" data-tab="create">Tạo đề &amp; Link</button>
+      <button data-tab="history">Lịch sử đề</button>
+      <button data-tab="students">Quản lý HS (SBD)</button>
       <button data-tab="sheet">Phiếu tô</button>
       <button data-tab="inbox">Hộp kết quả</button>
     </div>
@@ -223,11 +240,11 @@
         <div class="row">
           <div>
             <label>Tên đề thi</label>
-            <input id="examTitle" value="Đề ôn tập Toán THPTQG 2026 - Số 01" />
+            <input id="examTitle" value="TOÁN THPTQG 2026" />
           </div>
           <div>
-            <label>Mã đề mặc định</label>
-            <input id="examCodeDefault" value="0101" maxlength="4" />
+            <label>Mã đề</label>
+            <input id="examCodeDefault" value="0001" maxlength="4" inputmode="numeric" pattern="\d{4}" placeholder="4 chữ số (VD: 0001)" />
           </div>
           <div>
             <label>Google Apps Script Web App URL</label>
@@ -240,12 +257,27 @@
             <input id="p1Count" type="number" min="1" max="40" value="12" />
           </div>
           <div>
+            <label>Điểm Phần I (tổng)</label>
+            <input id="p1Score" type="number" min="0" step="0.25" value="3" />
+            <span class="muted-sub" id="p1PerQHint">≈ 0.25 điểm / câu</span>
+          </div>
+          <div>
             <label>Số câu Phần II</label>
             <input id="p2Count" type="number" min="0" max="12" value="4" />
           </div>
           <div>
+            <label>Điểm Phần II (tổng)</label>
+            <input id="p2Score" type="number" min="0" step="0.25" value="4" />
+            <span class="muted-sub" id="p2PerQHint">≈ 1.00 điểm / câu (tỉ lệ 0.1 / 0.25 / 0.5 / 1.0)</span>
+          </div>
+          <div>
             <label>Số câu Phần III</label>
             <input id="p3Count" type="number" min="0" max="12" value="6" />
+          </div>
+          <div>
+            <label>Điểm Phần III (tổng)</label>
+            <input id="p3Score" type="number" min="0" step="0.25" value="3" />
+            <span class="muted-sub" id="p3PerQHint">≈ 0.50 điểm / câu</span>
           </div>
         </div>
 
@@ -259,7 +291,7 @@
         <div class="part3-grid" id="keyP3Grid"></div>
 
         <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
-          <button class="primary" id="btnSaveExam">Lưu đề &amp; Tạo link gọn</button>
+          <button class="primary" id="btnSaveExam">Lưu đề &amp; Cập nhật link chung</button>
           <button id="btnClearKey">Xóa toàn bộ ô tô đáp án</button>
           <button id="btnOpenSheet">Mở thử phiếu tô</button>
         </div>
@@ -281,6 +313,108 @@
       </div>
     </section>
 
+    <section class="panel" id="panel-history">
+      <div class="card">
+        <div class="flex-between">
+          <h2 style="margin:0">Lịch sử tạo đề &amp; quản lý đáp án</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="btnRefreshHistory">Đồng bộ lịch sử</button>
+          </div>
+        </div>
+        <div class="notice" style="margin-top:10px">
+          Khi <strong>khóa</strong> một đề trong lịch sử, đề sẽ không nhận bài nộp mới và đồng bộ khóa sang <strong>Hộp kết quả</strong>. Khi <strong>mở khóa</strong>, tất cả cùng mở lại.
+        </div>
+        <div style="overflow:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Đề thi</th>
+                <th>Mã đề / Số câu</th>
+                <th>Bài nộp</th>
+                <th>Link đề</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+        <div id="examEditorArea"></div>
+        <div id="examSbdArea"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-students">
+      <div class="card">
+        <div class="flex-between">
+          <h2 style="margin:0">Quản lý học sinh theo SBD &amp; lịch sử phiếu tô</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" id="btnRefreshStudents">Đồng bộ danh sách SBD</button>
+          </div>
+        </div>
+        <div class="notice" style="margin-top:10px">
+          Chỉ những <strong>SBD hợp lệ</strong> (và không bị chặn nộp) mới được phép nộp bài. Nút <strong>Xóa</strong> sẽ hỏi xác nhận trước khi xóa.
+        </div>
+        <div class="row">
+          <div>
+            <label>Thêm SBD hợp lệ (tối đa 8 chữ số)</label>
+            <input id="newStudentSbd" maxlength="8" inputmode="numeric" placeholder="VD: 01000001" />
+          </div>
+          <div>
+            <label>Tên học sinh / Ghi chú</label>
+            <input id="newStudentNote" placeholder="VD: Nguyễn Văn A - Lớp 12A1" />
+          </div>
+          <div style="display:flex;align-items:flex-end">
+            <button type="button" class="primary" id="btnAddStudentSbd" style="width:100%">+ Thêm SBD</button>
+          </div>
+        </div>
+        <div style="overflow:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>SBD</th>
+                <th>Tên học sinh / Ghi chú (sửa trực tiếp)</th>
+                <th>Trạng thái</th>
+                <th>Số bài đã nộp</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="studentSbdBody"></tbody>
+          </table>
+        </div>
+
+        <div class="stats-box">
+          <h3>Tổng hợp kết quả &amp; xem phiếu tô từng đề theo SBD</h3>
+          <div class="stats-toolbar">
+            <input id="mgrSbdFilter" placeholder="Tìm SBD hoặc tên/ghi chú..." />
+            <select id="mgrSbdSelect">
+              <option value="">-- Tất cả SBD --</option>
+            </select>
+            <button type="button" id="btnClearMgrSbd">Bỏ lọc</button>
+          </div>
+          <div style="overflow:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>SBD</th>
+                  <th>Ghi chú / Tên HS</th>
+                  <th>Số lần</th>
+                  <th>TB Phần I</th>
+                  <th>TB Phần II</th>
+                  <th>TB Phần III</th>
+                  <th>Cao / Thấp / TB</th>
+                  <th>Lần gần nhất</th>
+                  <th>Chi tiết &amp; phiếu từng đề</th>
+                </tr>
+              </thead>
+              <tbody id="mgrSbdStatsBody"></tbody>
+            </table>
+          </div>
+          <div id="mgrSbdHistoryArea" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </section>
+
     <section class="panel" id="panel-sheet">
       <div class="card" id="sheetCaptureCard">
         <h2 id="sheetTitle">Phiếu tô trắc nghiệm</h2>
@@ -291,7 +425,7 @@
           </div>
           <div>
             <label>Mã học sinh</label>
-            <input id="studentCode" readonly />
+            <input id="studentCode" placeholder="VD: HS01" />
           </div>
         </div>
 
@@ -326,11 +460,14 @@
       <div class="card">
         <h2>Hộp kết quả học sinh đã nộp</h2>
         <div class="notice">
-          Dữ liệu được đồng bộ từ Firebase Realtime Database và lưu tạm tại trình duyệt hiện tại để kiểm tra nhanh. Kết quả đang khóa (🔒) sẽ không thể xóa.
+          Dữ liệu được đồng bộ từ Firebase Realtime Database và lưu tạm tại trình duyệt hiện tại để kiểm tra nhanh.
         </div>
-        <div style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <div style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button id="btnRefreshInbox">Tải lại kết quả</button>
           <button id="btnExportCsv">Xuất CSV</button>
+          <select id="inboxExamFilter" style="max-width:260px">
+            <option value="">-- Tất cả đề thi --</option>
+          </select>
         </div>
         <div style="overflow:auto">
           <table>
@@ -381,11 +518,45 @@
         </div>
       </div>
     </section>
+    <section class="panel" id="panel-student-history">
+      <div class="card">
+        <h2>Tra cứu lịch sử làm bài theo SBD</h2>
+        <div class="notice">
+          Nhập <strong>Số báo danh (SBD)</strong> để xem lại các lần nộp bài và ảnh phiếu tô ở chế độ <strong>chỉ xem</strong> (không sửa, không xóa).
+        </div>
+        <div class="row">
+          <div>
+            <label>Số báo danh (SBD)</label>
+            <input id="stuHistorySbd" maxlength="8" inputmode="numeric" placeholder="VD: 01000001" />
+          </div>
+          <div style="display:flex;align-items:flex-end;gap:8px">
+            <button type="button" class="primary" id="btnStuLookupHistory">Tra cứu</button>
+            <button type="button" id="btnStuClearHistory">Xóa ô tìm</button>
+          </div>
+        </div>
+        <div id="stuHistoryStatus" class="notice" style="display:none"></div>
+        <div style="overflow:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Mã đề</th>
+                <th>Điểm</th>
+                <th>Phiếu tô</th>
+              </tr>
+            </thead>
+            <tbody id="stuHistoryBody"></tbody>
+          </table>
+        </div>
+        <div id="stuHistorySnapshot"></div>
+      </div>
+    </section>
   </main>
 
   <script>
     const STORAGE_EXAMS = "thptqg_2026_exams_v4";
     const STORAGE_SUBS = "thptqg_2026_subs_v4";
+    const STORAGE_STUDENTS = "thptqg_2026_students_v1";
     const FIREBASE_DB_URL = "https://phieuto-2026-default-rtdb.asia-southeast1.firebasedatabase.app";
 
     const params = new URLSearchParams(location.search);
@@ -406,44 +577,149 @@
       }
     }
 
-    function encodeExamPayload(exam) {
-      const compact = {
-        id: exam.id,
-        t: exam.title,
-        g: exam.gasUrl || "",
-        p1: exam.p1Count,
-        p2: exam.p2Count,
-        p3: exam.p3Count,
-        k: exam.key
-      };
-      const bytes = new TextEncoder().encode(JSON.stringify(compact));
-      let bin = "";
-      bytes.forEach(b => { bin += String.fromCharCode(b); });
-      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    }
-
     function hydrateExamFromUrl() {
       const dParam = params.get("d");
       const decoded = decodeExamPayload(dParam);
       if (!decoded) return;
       const exams = loadExams();
       const id = decoded.id || examIdParam || "default";
+      const prev = exams[id] || {};
       exams[id] = {
         id,
-        title: decoded.t || "Đề thi THPTQG 2026",
-        gasUrl: decoded.g || "",
-        p1Count: Number(decoded.p1) || 12,
-        p2Count: Number(decoded.p2) || 4,
-        p3Count: Number(decoded.p3) || 6,
-        key: decoded.k || { p1: {}, p2: {}, p3: {} }
+        title: decoded.t || prev.title || "Đề thi THPTQG 2026",
+        gasUrl: decoded.g ?? prev.gasUrl ?? "",
+        p1Count: Number(decoded.p1) || prev.p1Count || 12,
+        p2Count: Number(decoded.p2) || prev.p2Count || 4,
+        p3Count: Number(decoded.p3) || prev.p3Count || 6,
+        p1Score: decoded.s1 !== undefined ? Number(decoded.s1) : (prev.p1Score ?? 3),
+        p2Score: decoded.s2 !== undefined ? Number(decoded.s2) : (prev.p2Score ?? 4),
+        p3Score: decoded.s3 !== undefined ? Number(decoded.s3) : (prev.p3Score ?? 3),
+        locked: Boolean(prev.locked),
+        createdAt: prev.createdAt || new Date().toLocaleString("vi-VN"),
+        updatedAt: prev.updatedAt || new Date().toLocaleString("vi-VN"),
+        defaultCode: params.get("code") || prev.defaultCode || "",
+        key: decoded.k || prev.key || { p1: {}, p2: {}, p3: {} }
       };
       saveExams(exams);
     }
 
-    if (isStudentLink) {
-      document.getElementById("teacherTabs").style.display = "none";
-      switchTab("sheet");
+    async function hydrateExamFromFirebaseIfNeeded() {
+      if (params.get("d")) return;
+      const targetId = examIdParam || "default";
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/exams/${encodeURIComponent(targetId)}.json`);
+        if (!res.ok) return;
+        const ex = await res.json();
+        if (!ex || typeof ex !== "object") return;
+        const exams = loadExams();
+        exams[targetId] = { ...exams[targetId], ...ex, id: ex.id || targetId };
+        saveExams(exams);
+        buildKeyGrids();
+        buildSheet();
+      } catch (e) {
+        console.warn("Firebase exam hydrate lỗi:", e);
+      }
     }
+
+    function switchStudentTab(tab) {
+      const stTabs = document.getElementById("studentTabs");
+      if (stTabs) stTabs.style.display = "flex";
+      const tTabs = document.getElementById("teacherTabs");
+      if (tTabs) tTabs.style.display = "none";
+      document.querySelectorAll("#studentTabs button").forEach(b => {
+        b.classList.toggle("active", b.dataset.stab === tab);
+      });
+      document.querySelectorAll(".panel").forEach(p => {
+        p.classList.remove("active");
+        p.style.display = "none";
+      });
+      const targetPanel = tab === "history"
+        ? document.getElementById("panel-student-history")
+        : document.getElementById("panel-sheet");
+      if (targetPanel) {
+        targetPanel.style.display = "block";
+        targetPanel.classList.add("active");
+      }
+      if (tab === "history") {
+        const currentSbd = (typeof state !== "undefined" && Array.isArray(state.sbd)) ? state.sbd.join("").trim() : "";
+        const inp = document.getElementById("stuHistorySbd");
+        if (currentSbd && inp && !inp.value) inp.value = currentSbd;
+        if (inp?.value.trim()) lookupStudentHistory(inp.value.trim());
+      }
+    }
+
+    async function lookupStudentHistory(sbd) {
+      const cleanSbd = String(sbd || "").trim();
+      const statusEl = document.getElementById("stuHistoryStatus");
+      const bodyEl = document.getElementById("stuHistoryBody");
+      const snapEl = document.getElementById("stuHistorySnapshot");
+      if (snapEl) snapEl.innerHTML = "";
+
+      if (!cleanSbd) {
+        if (statusEl) {
+          statusEl.style.display = "block";
+          statusEl.textContent = "Vui lòng nhập SBD để tra cứu.";
+        }
+        if (bodyEl) bodyEl.innerHTML = "";
+        return;
+      }
+
+      if (statusEl) {
+        statusEl.style.display = "block";
+        statusEl.textContent = "Đang tải lịch sử...";
+      }
+
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/submissions.json`);
+        const raw = res.ok ? await res.json() : null;
+        const normSbd = (v) => String(v || "").replace(/\s+/g, "").trim();
+        const targetSbd = normSbd(cleanSbd);
+        let list = raw && typeof raw === "object"
+          ? Object.values(raw).filter(r => normSbd(r?.sbd) === targetSbd).reverse()
+          : [];
+        if (!list.length) {
+          list = loadSubs().filter(r => normSbd(r?.sbd) === targetSbd);
+        }
+        window._stuHistoryCache = list;
+
+        if (!list.length) {
+          if (statusEl) statusEl.textContent = `Không tìm thấy bài nộp nào cho SBD ${cleanSbd}.`;
+          if (bodyEl) bodyEl.innerHTML = "";
+          return;
+        }
+
+        if (statusEl) statusEl.textContent = `Tìm thấy ${list.length} lần nộp của SBD ${cleanSbd} (chỉ xem điểm và phiếu tô).`;
+        if (bodyEl) {
+          bodyEl.innerHTML = list.map((r, i) => `
+            <tr>
+              <td>${r.time || "-"}</td>
+              <td>${r.code || "-"}</td>
+              <td><strong>${r.score ?? "-"}</strong></td>
+              <td><button type="button" class="small" onclick="viewStudentHistorySnap(${i})">Xem phiếu</button></td>
+            </tr>
+          `).join("");
+        }
+      } catch {
+        if (statusEl) statusEl.textContent = "Không thể tải lịch sử lúc này.";
+      }
+    }
+
+    window.viewStudentHistorySnap = (i) => {
+      const r = (window._stuHistoryCache || [])[i];
+      if (!r) return;
+      const dataUrl = buildSnapshotForRecord(r);
+      const snapEl = document.getElementById("stuHistorySnapshot");
+      if (!snapEl) return;
+      snapEl.innerHTML = `
+        <div class="sheet-snapshot">
+          <div class="flex-between">
+            <strong>Phiếu tô (chỉ xem) — SBD ${r.sbd || ""} — Mã đề ${r.code || ""} — Điểm: ${r.score ?? "-"}</strong>
+            <button type="button" class="small" onclick="document.getElementById('stuHistorySnapshot').innerHTML=''">Đóng</button>
+          </div>
+          <img src="${dataUrl}" alt="Phiếu tô đã nộp" />
+        </div>
+      `;
+    };
 
     function loadExams() {
       try { return JSON.parse(localStorage.getItem(STORAGE_EXAMS) || "{}"); } catch { return {}; }
@@ -455,9 +731,19 @@
     function saveSubs(data) { localStorage.setItem(STORAGE_SUBS, JSON.stringify(data)); }
 
     function switchTab(tab) {
+      if (isStudentLink) {
+        switchStudentTab(tab === "history" ? "history" : "sheet");
+        return;
+      }
       document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab));
+      document.querySelectorAll(".panel").forEach(p => {
+        const active = p.id === "panel-" + tab;
+        p.classList.toggle("active", active);
+        p.style.display = active ? "block" : "none";
+      });
       if (tab === "inbox") renderInbox();
+      if (tab === "history") renderHistory();
+      if (tab === "students") renderStudentManager();
     }
 
     document.querySelectorAll(".tabs button").forEach(btn => {
@@ -465,21 +751,39 @@
     });
 
     const P3_SYMBOLS = ["-", ",", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-
     const keyState = { p1: {}, p2: {}, p3: {} };
     const state = { sbd: Array(8).fill(""), code: Array(4).fill(""), p1: {}, p2: {}, p3: {} };
-
     let activeExamId = examIdParam;
+    let editingExamId = null;
+    let editorDraft = null;
 
     function getCounts() {
-      return {
-        p1Count: Math.max(1, Number(document.getElementById("p1Count").value) || 12),
-        p2Count: Math.max(0, Number(document.getElementById("p2Count").value) || 4),
-        p3Count: Math.max(0, Number(document.getElementById("p3Count").value) || 6)
-      };
+      const p1Count = Math.max(1, Number(document.getElementById("p1Count").value) || 12);
+      const p2Count = Math.max(0, Number(document.getElementById("p2Count").value) || 4);
+      const p3Count = Math.max(0, Number(document.getElementById("p3Count").value) || 6);
+      const p1Score = Math.max(0, Number(document.getElementById("p1Score")?.value ?? 3));
+      const p2Score = Math.max(0, Number(document.getElementById("p2Score")?.value ?? 4));
+      const p3Score = Math.max(0, Number(document.getElementById("p3Score")?.value ?? 3));
+      return { p1Count, p2Count, p3Count, p1Score, p2Score, p3Score };
     }
 
-    function renderKeyPart1(containerId, targetObj, count) {
+    function updateScoreHints() {
+      const { p1Count, p2Count, p3Count, p1Score, p2Score, p3Score } = getCounts();
+      const h1 = document.getElementById("p1PerQHint");
+      const h2 = document.getElementById("p2PerQHint");
+      const h3 = document.getElementById("p3PerQHint");
+      if (h1) h1.textContent = `≈ ${(p1Score / p1Count).toFixed(4).replace(/0+$/, "").replace(/\.$/, "")} điểm / câu`;
+      if (h2) {
+        const perQ2 = p2Count ? p2Score / p2Count : 0;
+        h2.textContent = `≈ ${perQ2.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")} điểm / câu (0.1 / 0.25 / 0.5 / 1.0 × Q)`;
+      }
+      if (h3) {
+        const perQ3 = p3Count ? p3Score / p3Count : 0;
+        h3.textContent = `≈ ${perQ3.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")} điểm / câu`;
+      }
+    }
+
+    function renderKeyPart1(containerId, targetObj, count, onChange) {
       const el = document.getElementById(containerId);
       el.innerHTML = "";
       for (let i = 1; i <= count; i++) {
@@ -494,7 +798,8 @@
           b.textContent = opt;
           b.onclick = () => {
             targetObj[i] = targetObj[i] === opt ? "" : opt;
-            renderKeyPart1(containerId, targetObj, count);
+            renderKeyPart1(containerId, targetObj, count, onChange);
+            if (onChange) onChange();
           };
           opts.appendChild(b);
         });
@@ -503,7 +808,7 @@
       }
     }
 
-    function renderKeyPart2(containerId, targetObj, count) {
+    function renderKeyPart2(containerId, targetObj, count, onChange) {
       const el = document.getElementById(containerId);
       el.innerHTML = "";
       for (let i = 1; i <= count; i++) {
@@ -521,12 +826,20 @@
           bd.type = "button";
           bd.className = "tf-btn" + (cur === "Đ" ? " active-d" : "");
           bd.textContent = "Đ";
-          bd.onclick = () => { targetObj[i][idx] = cur === "Đ" ? "" : "Đ"; renderKeyPart2(containerId, targetObj, count); };
+          bd.onclick = () => {
+            targetObj[i][idx] = cur === "Đ" ? "" : "Đ";
+            renderKeyPart2(containerId, targetObj, count, onChange);
+            if (onChange) onChange();
+          };
           const bs = document.createElement("button");
           bs.type = "button";
           bs.className = "tf-btn" + (cur === "S" ? " active-s" : "");
           bs.textContent = "S";
-          bs.onclick = () => { targetObj[i][idx] = cur === "S" ? "" : "S"; renderKeyPart2(containerId, targetObj, count); };
+          bs.onclick = () => {
+            targetObj[i][idx] = cur === "S" ? "" : "S";
+            renderKeyPart2(containerId, targetObj, count, onChange);
+            if (onChange) onChange();
+          };
           btns.append(bd, bs);
           box.appendChild(row);
         });
@@ -538,7 +851,7 @@
       return (cols || []).map(v => v || "_").join("");
     }
 
-    function renderKeyPart3(containerId, targetObj, count) {
+    function renderKeyPart3(containerId, targetObj, count, onChange) {
       const el = document.getElementById(containerId);
       el.innerHTML = "";
       for (let i = 1; i <= count; i++) {
@@ -557,7 +870,8 @@
             b.textContent = sym;
             b.onclick = () => {
               targetObj[i][c] = targetObj[i][c] === sym ? "" : sym;
-              renderKeyPart3(containerId, targetObj, count);
+              renderKeyPart3(containerId, targetObj, count, onChange);
+              if (onChange) onChange();
             };
             col.appendChild(b);
           });
@@ -579,11 +893,13 @@
       renderKeyPart3("keyP3Grid", keyState.p3, p3Count);
     }
 
-    ["p1Count", "p2Count", "p3Count"].forEach(id => {
-      document.getElementById(id).addEventListener("change", () => {
+    ["p1Count", "p2Count", "p3Count", "p1Score", "p2Score", "p3Score"].forEach(id => {
+      document.getElementById(id)?.addEventListener("change", () => {
+        updateScoreHints();
         buildKeyGrids();
         buildSheet();
       });
+      document.getElementById(id)?.addEventListener("input", updateScoreHints);
     });
 
     document.getElementById("btnClearKey").onclick = () => {
@@ -597,7 +913,7 @@
       const exams = loadExams();
       if (exams[activeExamId]) return exams[activeExamId];
       if (exams[examIdParam]) return exams[examIdParam];
-      const { p1Count, p2Count, p3Count } = getCounts();
+      const { p1Count, p2Count, p3Count, p1Score, p2Score, p3Score } = getCounts();
       return {
         id: activeExamId,
         title: document.getElementById("examTitle").value || "Đề thi THPTQG 2026",
@@ -605,6 +921,9 @@
         p1Count,
         p2Count,
         p3Count,
+        p1Score,
+        p2Score,
+        p3Score,
         key: JSON.parse(JSON.stringify(keyState))
       };
     }
@@ -636,7 +955,14 @@
     function buildSheet() {
       const exam = getCurrentExam();
       document.getElementById("sheetTitle").textContent = exam.title;
-      document.getElementById("studentCode").value = studentTokenParam || "TỰ DO";
+      const scEl = document.getElementById("studentCode");
+      if (studentTokenParam) {
+        scEl.value = studentTokenParam;
+        scEl.readOnly = true;
+      } else {
+        scEl.readOnly = false;
+        if (scEl.value === "TỰ DO") scEl.value = "";
+      }
 
       buildDigitGrid("sbdGrid", state.sbd, 8);
       buildDigitGrid("codeGrid", state.code, 4);
@@ -646,8 +972,20 @@
       renderKeyPart3("part3Grid", state.p3, exam.p3Count);
     }
 
-    function evaluateDetails(exam) {
+    function normalizeP3(raw) {
+      const s = String(raw || "").replace(/_/g, "").trim();
+      if (!s) return "";
+      const normalized = s.replace(/,/g, ".");
+      const num = Number(normalized);
+      if (!Number.isNaN(num) && Number.isFinite(num)) {
+        return String(num);
+      }
+      return normalized.replace(/\s+/g, "");
+    }
+
+    function evaluateAnswersWithExam(exam, answers) {
       const key = exam.key || { p1: {}, p2: {}, p3: {} };
+      const ans = answers || { p1: {}, p2: {}, p3: {} };
       let score = 0;
       let p1Score = 0, p2Score = 0, p3Score = 0;
       let p1Right = 0, p1Total = exam.p1Count || 0;
@@ -657,18 +995,26 @@
       const p2Status = {};
       const p3Status = {};
 
-      for (let i = 1; i <= exam.p1Count; i++) {
+      const p1PartTotal = exam.p1Score !== undefined ? Number(exam.p1Score) : (p1Total * 0.25);
+      const p2PartTotal = exam.p2Score !== undefined ? Number(exam.p2Score) : ((exam.p2Count || 0) * 1.0);
+      const p3PartTotal = exam.p3Score !== undefined ? Number(exam.p3Score) : (p3Total * 0.5);
+
+      const p1PerQ = p1Total > 0 ? p1PartTotal / p1Total : 0;
+      const p2PerQ = (exam.p2Count || 0) > 0 ? p2PartTotal / (exam.p2Count || 0) : 0;
+      const p3PerQ = p3Total > 0 ? p3PartTotal / p3Total : 0;
+
+      for (let i = 1; i <= p1Total; i++) {
         const k = key.p1?.[i] || "";
-        const a = state.p1[i] || "";
+        const a = ans.p1?.[i] || "";
         const ok = Boolean(k && a && a === k);
         p1Status[i] = ok ? "ĐÚNG" : "SAI";
-        if (ok) { score += 0.25; p1Score += 0.25; p1Right++; }
+        if (ok) { score += p1PerQ; p1Score += p1PerQ; p1Right++; }
       }
 
       const p2Weights = { 1: 0.1, 2: 0.25, 3: 0.5, 4: 1.0 };
-      for (let i = 1; i <= exam.p2Count; i++) {
+      for (let i = 1; i <= (exam.p2Count || 0); i++) {
         const kArr = key.p2?.[i] || [];
-        const aArr = state.p2[i] || [];
+        const aArr = ans.p2?.[i] || [];
         let right = 0;
         const itemFlags = [];
         for (let k = 0; k < 4; k++) {
@@ -677,30 +1023,19 @@
           itemFlags.push(ok ? "Đ" : "S");
         }
         p2Status[i] = { right, flags: itemFlags };
-        const w = p2Weights[right] || 0;
+        const w = (p2Weights[right] || 0) * p2PerQ;
         score += w;
         p2Score += w;
       }
 
-      function normalizeP3(raw) {
-        const s = String(raw || "").replace(/_/g, "").trim();
-        if (!s) return "";
-        const normalized = s.replace(/,/g, ".");
-        const num = Number(normalized);
-        if (!Number.isNaN(num) && Number.isFinite(num)) {
-          return String(num);
-        }
-        return normalized.replace(/\s+/g, "");
-      }
-
-      for (let i = 1; i <= exam.p3Count; i++) {
+      for (let i = 1; i <= p3Total; i++) {
         const kRaw = (key.p3?.[i] || []).join("");
-        const aRaw = (state.p3[i] || []).join("");
+        const aRaw = (ans.p3?.[i] || []).join("");
         const kNorm = normalizeP3(kRaw);
         const aNorm = normalizeP3(aRaw);
         const ok = Boolean(kNorm && aNorm && aNorm === kNorm);
         p3Status[i] = ok ? "ĐÚNG" : "SAI";
-        if (ok) { score += 0.5; p3Score += 0.5; p3Right++; }
+        if (ok) { score += p3PerQ; p3Score += p3PerQ; p3Right++; }
       }
 
       return {
@@ -717,9 +1052,7 @@
     }
 
     function computeRecordParts(record) {
-      if (record.grading?.partSummary) {
-        return record.grading.partSummary;
-      }
+      if (record.grading?.partSummary) return record.grading.partSummary;
       const g = record.grading || {};
       const p1Keys = Object.keys(g.p1Status || {});
       const p1Right = p1Keys.filter(k => g.p1Status[k] === "ĐÚNG").length;
@@ -755,11 +1088,15 @@
       const p2Ans = answers.p2 || {};
       const p3Ans = answers.p3 || {};
 
+      const p1Count = Math.max(Number(exam.p1Count) || 0, Object.keys(p1Ans).length, 1);
+      const p2Count = Math.max(Number(exam.p2Count) || 0, Object.keys(p2Ans).length);
+      const p3Count = Math.max(Number(exam.p3Count) || 0, Object.keys(p3Ans).length);
+
       const canvas = document.createElement("canvas");
       const cols = 6;
-      const p1Rows = Math.max(1, Math.ceil(exam.p1Count / cols));
-      const p2Rows = Math.max(0, Math.ceil(exam.p2Count / 4));
-      const p3Rows = Math.max(0, Math.ceil(exam.p3Count / 4));
+      const p1Rows = Math.max(1, Math.ceil(p1Count / cols));
+      const p2Rows = Math.max(0, Math.ceil(p2Count / 4));
+      const p3Rows = Math.max(0, Math.ceil(p3Count / 4));
       canvas.width = 1000;
       canvas.height = 290 + p1Rows * 46 + p2Rows * 74 + p3Rows * 70;
       const ctx = canvas.getContext("2d");
@@ -778,7 +1115,7 @@
       ctx.fillText("Phần I", 24, y);
       y += 18;
       ctx.font = "12px system-ui, sans-serif";
-      for (let i = 1; i <= exam.p1Count; i++) {
+      for (let i = 1; i <= p1Count; i++) {
         const idx = i - 1;
         const x = 24 + (idx % cols) * 160;
         const ry = y + Math.floor(idx / cols) * 36;
@@ -810,7 +1147,7 @@
       ctx.fillStyle = "#0f172a";
       ctx.fillText("Phần II", 24, y);
       y += 18;
-      for (let i = 1; i <= exam.p2Count; i++) {
+      for (let i = 1; i <= p2Count; i++) {
         const idx = i - 1;
         const x = 24 + (idx % 4) * 235;
         const ry = y + Math.floor(idx / 4) * 60;
@@ -827,7 +1164,7 @@
       ctx.fillStyle = "#0f172a";
       ctx.fillText("Phần III", 24, y);
       y += 18;
-      for (let i = 1; i <= exam.p3Count; i++) {
+      for (let i = 1; i <= p3Count; i++) {
         const idx = i - 1;
         const x = 24 + (idx % 4) * 235;
         const ry = y + Math.floor(idx / 4) * 44;
@@ -841,37 +1178,136 @@
       return canvas.toDataURL("image/png");
     }
 
+    function normalizeExamCode(raw) {
+      return String(raw || "").replace(/\D/g, "").slice(0, 4);
+    }
+
+    async function fetchAllExamsMerged() {
+      const exams = loadExams();
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/exams.json`);
+        if (res.ok) {
+          const remote = await res.json();
+          if (remote && typeof remote === "object") {
+            Object.entries(remote).forEach(([id, ex]) => {
+              if (ex && typeof ex === "object") {
+                exams[id] = { ...exams[id], ...ex, id: ex.id || id };
+              }
+            });
+            saveExams(exams);
+          }
+        }
+      } catch (e) {
+        console.warn("Firebase exams GET lỗi:", e);
+      }
+      return exams;
+    }
+
+    function encodeExamPayload(exam) {
+      try {
+        const payload = {
+          id: exam?.id || "default",
+          t: exam?.title || "Đề thi THPTQG 2026",
+          g: exam?.gasUrl || "",
+          p1: Number(exam?.p1Count) || 12,
+          p2: Number(exam?.p2Count) || 4,
+          p3: Number(exam?.p3Count) || 6,
+          s1: exam?.p1Score !== undefined ? Number(exam.p1Score) : 3,
+          s2: exam?.p2Score !== undefined ? Number(exam.p2Score) : 4,
+          s3: exam?.p3Score !== undefined ? Number(exam.p3Score) : 3,
+          k: exam?.key || { p1: {}, p2: {}, p3: {} }
+        };
+        const bytes = new TextEncoder().encode(JSON.stringify(payload));
+        let bin = "";
+        bytes.forEach(b => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      } catch {
+        return "";
+      }
+    }
+
     function buildShareUrl(exam, studentCode) {
       const base = location.origin && location.origin !== "null" ? location.origin + location.pathname : "index.html";
-      const payload = encodeExamPayload(exam);
       const q = new URLSearchParams();
-      q.set("e", exam.id);
-      q.set("d", payload);
+      q.set("mode", "student");
+      if (exam?.id) q.set("e", exam.id);
+      if (exam?.defaultCode) q.set("code", exam.defaultCode);
       if (studentCode) q.set("s", studentCode);
-      else q.set("mode", "student");
+      const hasFirebase = Boolean(FIREBASE_DB_URL);
+      if (!hasFirebase) {
+        const packed = encodeExamPayload(exam);
+        if (packed) q.set("d", packed);
+      }
       return `${base}?${q.toString()}`;
     }
 
-    document.getElementById("btnSaveExam").onclick = () => {
+    async function syncExamToFirebase(exam) {
+      try {
+        const { id, ...rest } = exam;
+        await fetch(`${FIREBASE_DB_URL}/exams/${encodeURIComponent(id)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, ...rest })
+        });
+      } catch (e) {
+        console.warn("Firebase exam sync lỗi:", e);
+      }
+    }
+
+    async function deleteExamFromFirebase(examId) {
+      try {
+        await fetch(`${FIREBASE_DB_URL}/exams/${encodeURIComponent(examId)}.json`, { method: "DELETE" });
+      } catch (e) {
+        console.warn("Firebase exam delete lỗi:", e);
+      }
+    }
+
+    document.getElementById("btnSaveExam").onclick = async () => {
+      const rawDefaultCode = normalizeExamCode(document.getElementById("examCodeDefault").value);
+      if (rawDefaultCode.length !== 4) {
+        alert("Mã đề mặc định là bắt buộc và phải gồm đúng 4 chữ số (VD: 0001, 2222, 3456, 8901).");
+        document.getElementById("examCodeDefault").focus();
+        return;
+      }
+      document.getElementById("examCodeDefault").value = rawDefaultCode;
+      const exams = await fetchAllExamsMerged();
+      const duplicateExam = Object.values(exams).find(
+        ex => normalizeExamCode(ex.defaultCode) === rawDefaultCode
+      );
+      if (duplicateExam) {
+        alert(`Mã đề ${rawDefaultCode} đã tồn tại trong lịch sử (đề "${duplicateExam.title || duplicateExam.id}"). Vui lòng nhập mã đề 4 số khác.`);
+        document.getElementById("examCodeDefault").focus();
+        return;
+      }
       const id = "d" + Math.random().toString(36).slice(2, 7);
-      const { p1Count, p2Count, p3Count } = getCounts();
-      const exams = loadExams();
+      const { p1Count, p2Count, p3Count, p1Score, p2Score, p3Score } = getCounts();
+      const now = new Date().toLocaleString("vi-VN");
       const exam = {
         id,
         title: document.getElementById("examTitle").value.trim() || "Đề thi THPTQG 2026",
+        defaultCode: rawDefaultCode,
         gasUrl: document.getElementById("gasUrl").value.trim(),
         p1Count,
         p2Count,
         p3Count,
+        p1Score,
+        p2Score,
+        p3Score,
+        locked: false,
+        createdAt: now,
+        updatedAt: now,
         key: JSON.parse(JSON.stringify(keyState))
       };
       exams[id] = exam;
       saveExams(exams);
+      await syncExamToFirebase(exam);
+
       activeExamId = id;
       const url = buildShareUrl(exam, "");
       document.getElementById("shareLinkBox").textContent = url;
       copyText(url);
       history.replaceState(null, "", `?e=${encodeURIComponent(id)}`);
+      renderHistory();
     };
 
     document.getElementById("btnGenBatch").onclick = () => {
@@ -893,28 +1329,147 @@
     };
 
     document.getElementById("btnSubmit").onclick = async () => {
-      const exam = getCurrentExam();
-      const name = document.getElementById("studentName").value.trim() || "Học sinh";
-      const sbd = state.sbd.join("");
-      const code = state.code.join("");
-      const grading = evaluateDetails(exam);
+      const name = document.getElementById("studentName").value.trim();
+      const studentCode = (studentTokenParam || document.getElementById("studentCode").value || "").trim();
+      const sbd = state.sbd.join("").trim();
+      const code = normalizeExamCode(state.code.join(""));
+
+      if (!name) {
+        alert("Vui lòng nhập Họ và tên học sinh.");
+        document.getElementById("studentName").focus();
+        return;
+      }
+      if (!studentCode) {
+        alert("Vui lòng nhập Mã học sinh.");
+        document.getElementById("studentCode").focus();
+        return;
+      }
+      if (!sbd) {
+        alert("Vui lòng tô đầy đủ Số báo danh (SBD).");
+        return;
+      }
+      if (code.length !== 4) {
+        alert("Vui lòng tô đủ Mã đề thi gồm 4 chữ số.");
+        return;
+      }
+
+      const roster = await fetchAllStudentsMerged();
+      const rosterEntry = roster[sbd];
+      if (!rosterEntry) {
+        alert(`SBD ${sbd} không có trong danh sách SBD hợp lệ. Vui lòng kiểm tra lại với giáo viên.`);
+        return;
+      }
+      if (rosterEntry.disabledSubmit) {
+        alert(`SBD ${sbd} đang bị chặn nộp bài.`);
+        return;
+      }
+
+      const examsMap = await fetchAllExamsMerged();
+      const matchedExam = Object.values(examsMap).find(
+        ex => normalizeExamCode(ex.defaultCode) === code
+      ) || null;
+
+      if (matchedExam && matchedExam.locked) {
+        alert(`Đề ${matchedExam.title || code} đang bị khóa, không thể nộp bài.`);
+        return;
+      }
+
+      const codeMismatch = studentCode !== sbd;
+      const answers = {
+        p1: JSON.parse(JSON.stringify(state.p1)),
+        p2: JSON.parse(JSON.stringify(state.p2)),
+        p3: JSON.parse(JSON.stringify(state.p3))
+      };
+
+      let grading;
+      let snapshotExam;
+      let recordExamId;
+      let recordExamTitle;
+      let unmatchedCode = false;
+
+      if (codeMismatch) {
+        const fallbackExam = getCurrentExam();
+        const p1Total = fallbackExam.p1Count || 12;
+        const p2Total = fallbackExam.p2Count || 4;
+        const p3Total = fallbackExam.p3Count || 6;
+        const p1Status = {};
+        const p2Status = {};
+        const p3Status = {};
+        for (let i = 1; i <= p1Total; i++) p1Status[i] = "SAI";
+        for (let i = 1; i <= p2Total; i++) p2Status[i] = { right: 0, flags: ["S", "S", "S", "S"] };
+        for (let i = 1; i <= p3Total; i++) p3Status[i] = "SAI";
+        grading = {
+          score: 0,
+          partSummary: {
+            p1: { score: 0, right: 0, total: p1Total },
+            p2: { score: 0, rightFlags: 0, totalFlags: p2Total * 4 },
+            p3: { score: 0, right: 0, total: p3Total }
+          },
+          p1Status,
+          p2Status,
+          p3Status,
+          codeMismatch: true
+        };
+        snapshotExam = matchedExam || fallbackExam;
+        recordExamId = matchedExam ? matchedExam.id : "mismatch_" + code;
+        recordExamTitle = matchedExam ? matchedExam.title : `Mã đề ${code}`;
+      } else if (matchedExam) {
+        grading = evaluateAnswersWithExam(matchedExam, answers);
+        grading.gradedByExamId = matchedExam.id;
+        grading.gradedByCode = normalizeExamCode(matchedExam.defaultCode);
+        grading.unmatchedCode = false;
+        snapshotExam = matchedExam;
+        recordExamId = matchedExam.id;
+        recordExamTitle = matchedExam.title;
+      } else {
+        unmatchedCode = true;
+        const fallbackExam = getCurrentExam();
+        const p1Total = fallbackExam.p1Count || 12;
+        const p2Total = fallbackExam.p2Count || 4;
+        const p3Total = fallbackExam.p3Count || 6;
+        const p1Status = {};
+        const p2Status = {};
+        const p3Status = {};
+        for (let i = 1; i <= p1Total; i++) p1Status[i] = "SAI";
+        for (let i = 1; i <= p2Total; i++) p2Status[i] = { right: 0, flags: ["S", "S", "S", "S"] };
+        for (let i = 1; i <= p3Total; i++) p3Status[i] = "SAI";
+        grading = {
+          score: 0,
+          partSummary: {
+            p1: { score: 0, right: 0, total: p1Total },
+            p2: { score: 0, rightFlags: 0, totalFlags: p2Total * 4 },
+            p3: { score: 0, right: 0, total: p3Total }
+          },
+          p1Status,
+          p2Status,
+          p3Status,
+          gradedByExamId: null,
+          gradedByCode: "",
+          unmatchedCode: true
+        };
+        snapshotExam = {
+          ...fallbackExam,
+          title: `Phiếu tô - Mã đề ${code} (Không có trong lịch sử)`
+        };
+        recordExamId = "unmatched_" + code;
+        recordExamTitle = `Mã đề ${code} (Không khớp lịch sử)`;
+      }
+
       const record = {
         time: new Date().toLocaleString("vi-VN"),
-        examId: exam.id,
-        studentCode: studentTokenParam || "TỰ DO",
+        examId: recordExamId,
+        examTitle: recordExamTitle,
+        unmatchedCode,
+        studentCode,
         name,
         sbd,
         code,
         score: grading.score,
         locked: false,
         grading,
-        answers: {
-          p1: JSON.parse(JSON.stringify(state.p1)),
-          p2: JSON.parse(JSON.stringify(state.p2)),
-          p3: JSON.parse(JSON.stringify(state.p3))
-        }
+        answers
       };
-      record.snapshotDataUrl = renderSheetSnapshotDataUrl(exam, record);
+      record.snapshotDataUrl = renderSheetSnapshotDataUrl(snapshotExam, record);
 
       const subs = loadSubs();
       subs.unshift(record);
@@ -931,9 +1486,9 @@
         console.warn("Firebase POST lỗi:", e);
       }
 
-      if (exam.gasUrl) {
+      if (matchedExam?.gasUrl) {
         try {
-          await fetch(exam.gasUrl, {
+          await fetch(matchedExam.gasUrl, {
             method: "POST",
             mode: "no-cors",
             headers: { "Content-Type": "application/json" },
@@ -943,10 +1498,10 @@
       }
 
       document.getElementById("receiptArea").innerHTML = `
-        <div class="receipt">
+        <div class="receipt" style="${unmatchedCode ? "border-color:#b91c1c;background:#fef2f2" : ""}">
           <strong>Đã nộp bài thành công</strong><br />
-          Học sinh: ${name} (${record.studentCode})<br />
-          SBD: ${sbd || "-"} | Mã đề: ${code || "-"}<br />
+          Học sinh: ${name} (${studentCode})<br />
+          SBD: ${sbd} | Mã đề: ${code}${codeMismatch ? " (Mã học sinh không trùng SBD đã tô — điểm mặc định 0)" : unmatchedCode ? " (không có trong lịch sử đề đã tạo — điểm mặc định 0)" : ` (đã chấm theo ${recordExamTitle})`}<br />
           Điểm của bạn: <strong>${grading.score}</strong>
         </div>
       `;
@@ -956,10 +1511,28 @@
       return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
     }
 
-    function renderSbdStats(subs) {
-      const filterText = (document.getElementById("sbdFilterInput")?.value || "").trim().toLowerCase();
-      const selectedSbd = document.getElementById("sbdSelect")?.value || "";
+    async function fetchAllSubmissions() {
+      let subs = loadSubs();
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/submissions.json`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            subs = Object.entries(data)
+              .map(([fbKey, item]) => ({ ...item, _fbKey: fbKey, locked: Boolean(item?.locked) }))
+              .reverse();
+          } else {
+            subs = [];
+          }
+        }
+      } catch (e) {
+        console.warn("Firebase GET lỗi, dùng cache tạm:", e);
+      }
+      window._inboxCache = subs;
+      return subs;
+    }
 
+    function renderSbdStatsInto(subs, tbodyId, historyAreaId, filterText = "", selectedSbd = "") {
       const groups = new Map();
       subs.forEach(r => {
         const sbdKey = (r.sbd || "").trim() || "(Chưa nhập SBD)";
@@ -996,7 +1569,7 @@
 
       const allSbds = Array.from(groups.keys()).sort((a, b) => a.localeCompare(b, "vi"));
       const selectEl = document.getElementById("sbdSelect");
-      if (selectEl) {
+      if (selectEl && tbodyId === "sbdStatsBody") {
         selectEl.innerHTML = `<option value="">-- Tất cả SBD (${allSbds.length}) --</option>` +
           allSbds.map(s => `<option value="${s.replace(/"/g, "&quot;")}" ${s === selectedSbd ? "selected" : ""}>${s}</option>`).join("");
       }
@@ -1007,7 +1580,7 @@
         return true;
       });
 
-      const tbody = document.getElementById("sbdStatsBody");
+      const tbody = document.getElementById(tbodyId);
       if (!tbody) return;
       if (!rows.length) {
         tbody.innerHTML = `<tr><td colspan="9">Chưa có dữ liệu thống kê theo SBD.</td></tr>`;
@@ -1037,17 +1610,23 @@
             <td>${fmtPart(g.p3Scores, g.p3Acc)}</td>
             <td><strong>${maxScore}</strong> / ${minScore} / ${avgScore}</td>
             <td>${g.latestTime || "-"}</td>
-            <td><button type="button" onclick="showSbdHistory('${encodeURIComponent(g.sbd)}')">Xem ${count} lần</button></td>
+            <td><button type="button" class="small" onclick="showSbdHistory('${encodeURIComponent(g.sbd)}', '${historyAreaId}')">Xem ${count} lần</button></td>
           </tr>
         `;
       }).join("");
     }
 
-    window.showSbdHistory = (encodedSbd) => {
+    function renderSbdStats(subs) {
+      const filterText = (document.getElementById("sbdFilterInput")?.value || "").trim().toLowerCase();
+      const selectedSbd = document.getElementById("sbdSelect")?.value || "";
+      renderSbdStatsInto(subs, "sbdStatsBody", "sbdHistoryArea", filterText, selectedSbd);
+    }
+
+    window.showSbdHistory = (encodedSbd, targetAreaId = "sbdHistoryArea") => {
       const sbdKey = decodeURIComponent(encodedSbd);
       const subs = window._inboxCache || loadSubs();
       const matched = subs.filter(r => ((r.sbd || "").trim() || "(Chưa nhập SBD)") === sbdKey);
-      const area = document.getElementById("sbdHistoryArea");
+      const area = document.getElementById(targetAreaId);
       if (!area) return;
       if (!matched.length) {
         area.innerHTML = "";
@@ -1055,7 +1634,10 @@
       }
       area.innerHTML = `
         <div class="sheet-snapshot">
-          <strong>Lịch sử thi của SBD ${sbdKey} (${matched.length} lần)</strong>
+          <div class="flex-between">
+            <strong>Lịch sử thi của SBD ${sbdKey} (${matched.length} lần)</strong>
+            <button type="button" class="small" onclick="document.getElementById('${targetAreaId}').innerHTML=''">Đóng</button>
+          </div>
           <table style="margin-top:8px">
             <thead>
               <tr>
@@ -1073,6 +1655,7 @@
             <tbody>
               ${matched.map(r => {
                 const p = computeRecordParts(r);
+                const subIdx = subs.indexOf(r);
                 return `
                   <tr>
                     <td>${r.time || "-"}</td>
@@ -1083,7 +1666,7 @@
                     <td>${p.p3.score} <span class="muted-sub">${p.p3.right}/${p.p3.total} câu</span></td>
                     <td><strong>${r.score ?? "-"}</strong></td>
                     <td>${r.locked ? "🔒 Đã khóa" : "🔓 Mở"}</td>
-                    <td>${(r.snapshotDataUrl || r.answers) ? `<button type="button" onclick="showSnapshotByKey('${encodeURIComponent(r._fbKey || "")}', ${subs.indexOf(r)})">Xem phiếu</button>` : "-"}</td>
+                    <td>${(r.snapshotDataUrl || r.answers) ? `<button type="button" class="small" onclick="showSnapshotByKey('${encodeURIComponent(r._fbKey || "")}', ${subIdx})">Xem phiếu</button>` : "-"}</td>
                   </tr>
                 `;
               }).join("")}
@@ -1093,27 +1676,27 @@
       `;
     };
 
+    function populateInboxExamFilter(exams, allSubs) {
+      const sel = document.getElementById("inboxExamFilter");
+      if (!sel) return;
+      const prev = sel.value;
+      const examOptions = Object.values(exams).map(ex => `<option value="${ex.id}" ${ex.id === prev ? "selected" : ""}>${ex.title} (${ex.id})</option>`);
+      sel.innerHTML = `<option value="">-- Tất cả đề thi (${allSubs.length}) --</option>` + examOptions.join("");
+    }
+
     async function renderInbox() {
-      let subs = loadSubs();
-      try {
-        const res = await fetch(`${FIREBASE_DB_URL}/submissions.json`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && typeof data === "object") {
-            subs = Object.entries(data)
-              .map(([fbKey, item]) => ({ ...item, _fbKey: fbKey, locked: Boolean(item?.locked) }))
-              .reverse();
-          } else {
-            subs = [];
-          }
-        }
-      } catch (e) {
-        console.warn("Firebase GET lỗi, dùng cache tạm:", e);
-      }
-      window._inboxCache = subs;
+      const allSubs = await fetchAllSubmissions();
+      const exams = loadExams();
+      populateInboxExamFilter(exams, allSubs);
+      const selectedExamId = document.getElementById("inboxExamFilter")?.value || "";
+      const subs = selectedExamId
+        ? allSubs.filter(r => r.examId === selectedExamId || (exams[selectedExamId]?.defaultCode && r.code === exams[selectedExamId].defaultCode))
+        : allSubs;
+
       const tbody = document.getElementById("inboxBody");
       const preview = document.getElementById("snapshotPreviewArea");
-      tbody.innerHTML = subs.map((r, idx) => {
+      tbody.innerHTML = subs.map((r) => {
+        const idx = allSubs.indexOf(r);
         const isLocked = Boolean(r.locked);
         return `
           <tr>
@@ -1124,14 +1707,14 @@
             <td>${r.code || ""}</td>
             <td><strong>${r.score ?? ""}</strong>${isLocked ? `<span class="badge-lock">🔒</span>` : ""}</td>
             <td class="actions-cell">
-              ${(r.snapshotDataUrl || r.answers) ? `<button type="button" onclick="showSnapshot(${idx})">Xem ảnh phiếu</button>` : ""}
-              <button type="button" class="lock-btn ${isLocked ? "locked" : ""}" title="${isLocked ? "Mở khóa kết quả" : "Khóa kết quả"}" onclick="toggleLockSubmission(${idx})">${isLocked ? "🔒" : "🔓"}</button>
-              <button type="button" class="danger" ${isLocked ? "disabled title='Kết quả đang khóa, mở khóa trước khi xóa'" : ""} onclick="deleteSubmission(${idx})">Xóa</button>
+              ${(r.snapshotDataUrl || r.answers) ? `<button type="button" class="small" onclick="showSnapshot(${idx})">Xem ảnh phiếu</button>` : ""}
+              <button type="button" class="small lock-btn ${isLocked ? "locked" : ""}" title="${isLocked ? "Mở khóa kết quả" : "Khóa kết quả"}" onclick="toggleLockSubmission(${idx})">${isLocked ? "🔒" : "🔓"}</button>
+              <button type="button" class="small danger" onclick="deleteSubmission(${idx})">Xóa</button>
             </td>
           </tr>
         `;
       }).join("") || `<tr><td colspan="7">Chưa có bài nộp.</td></tr>`;
-      if (!subs.length) preview.innerHTML = "";
+      if (!allSubs.length) preview.innerHTML = "";
       renderSbdStats(subs);
     }
 
@@ -1150,7 +1733,7 @@
             body: JSON.stringify(nextLocked)
           });
         } catch (e) {
-          console.warn("Firebase LOCK PATCH/PUT lỗi:", e);
+          console.warn("Firebase LOCK PUT lỗi:", e);
         }
       }
 
@@ -1163,28 +1746,15 @@
     };
 
     function buildSnapshotForRecord(record) {
-      if (record.snapshotDataUrl) return record.snapshotDataUrl;
       const answers = record.answers || { p1: {}, p2: {}, p3: {} };
       const exams = loadExams();
       const savedExam = exams[record.examId];
-      const p1Count = Math.max(
-        Number(savedExam?.p1Count) || 0,
-        Object.keys(answers.p1 || {}).length,
-        12
-      );
-      const p2Count = Math.max(
-        Number(savedExam?.p2Count) || 0,
-        Object.keys(answers.p2 || {}).length,
-        4
-      );
-      const p3Count = Math.max(
-        Number(savedExam?.p3Count) || 0,
-        Object.keys(answers.p3 || {}).length,
-        6
-      );
+      const p1Count = Math.max(Number(savedExam?.p1Count) || 0, Object.keys(answers.p1 || {}).length, 12);
+      const p2Count = Math.max(Number(savedExam?.p2Count) || 0, Object.keys(answers.p2 || {}).length, 4);
+      const p3Count = Math.max(Number(savedExam?.p3Count) || 0, Object.keys(answers.p3 || {}).length, 6);
       const exam = savedExam || {
         id: record.examId || "default",
-        title: `Phiếu tô - Mã đề ${record.code || "-"}`,
+        title: record.examTitle || `Phiếu tô - Mã đề ${record.code || "-"}`,
         p1Count,
         p2Count,
         p3Count,
@@ -1206,13 +1776,12 @@
       const fbKey = decodeURIComponent(encodedKey || "");
       const subs = window._inboxCache || loadSubs();
       let idx = -1;
-      if (fbKey) {
-        idx = subs.findIndex(item => item._fbKey === fbKey);
-      }
-      if (idx === -1 && typeof fallbackIdx === "number" && fallbackIdx >= 0 && fallbackIdx < subs.length) {
-        idx = fallbackIdx;
-      }
+      if (fbKey) idx = subs.findIndex(item => item._fbKey === fbKey);
+      if (idx === -1 && typeof fallbackIdx === "number" && fallbackIdx >= 0 && fallbackIdx < subs.length) idx = fallbackIdx;
       if (idx !== -1) {
+        if (!document.getElementById("panel-inbox").classList.contains("active")) {
+          switchTab("inbox");
+        }
         window.showSnapshot(idx);
         document.getElementById("snapshotPreviewArea")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
@@ -1226,7 +1795,10 @@
       if (!dataUrl) return;
       document.getElementById("snapshotPreviewArea").innerHTML = `
         <div class="sheet-snapshot">
-          <strong>Ảnh phiếu tô: ${r.name || "Học sinh"} (${r.studentCode || "TỰ DO"})</strong>
+          <div class="flex-between">
+            <strong>Ảnh phiếu tô: ${r.name || "Học sinh"} (${r.studentCode || "TỰ DO"}) — Điểm: ${r.score ?? "-"}</strong>
+            <button type="button" class="small" onclick="document.getElementById('snapshotPreviewArea').innerHTML=''">Đóng ảnh</button>
+          </div>
           <img src="${dataUrl}" alt="Ảnh phiếu tô của học sinh" />
         </div>
       `;
@@ -1236,8 +1808,7 @@
       const cached = window._inboxCache || loadSubs();
       const target = cached[idx];
       if (!target) return;
-      if (target.locked) {
-        alert("Kết quả này đang bị khóa. Hãy mở khóa (🔓) trước khi xóa.");
+      if (!confirm(`Bạn có chắc muốn xóa bài nộp của ${target.name || "học sinh"} (SBD ${target.sbd || "-"}) không?`)) {
         return;
       }
       if (target._fbKey) {
@@ -1255,6 +1826,338 @@
       document.getElementById("snapshotPreviewArea").innerHTML = "";
       await renderInbox();
     };
+
+    /* ================= LỊCH SỬ TẠO ĐỀ & ĐỒNG BỘ KHÓA/MỞ ================= */
+    async function renderHistory() {
+      const exams = loadExams();
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/exams.json`);
+        if (res.ok) {
+          const remote = await res.json();
+          if (remote && typeof remote === "object") {
+            Object.entries(remote).forEach(([id, ex]) => {
+              if (ex && typeof ex === "object") {
+                exams[id] = { ...exams[id], ...ex, id: ex.id || id };
+              }
+            });
+            saveExams(exams);
+          }
+        }
+      } catch {}
+
+      const subs = await fetchAllSubmissions();
+      const list = Object.values(exams).sort((a, b) => (b.id || "").localeCompare(a.id || ""));
+      const tbody = document.getElementById("historyBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6">Chưa có đề nào trong lịch sử. Hãy tạo đề ở tab <strong>Tạo đề &amp; Link</strong>.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(ex => {
+        const matchedSubs = subs.filter(r => r.examId === ex.id || (ex.defaultCode && r.code === ex.defaultCode));
+        const shareUrl = buildShareUrl(ex, "");
+        const isLocked = Boolean(ex.locked);
+        return `
+          <tr>
+            <td>
+              <strong>${ex.title || ex.id}</strong>
+              <span class="muted-sub">ID: ${ex.id} • Tạo: ${ex.createdAt || "-"} • Sửa: ${ex.updatedAt || "-"}</span>
+            </td>
+            <td><strong>Mã đề: ${ex.defaultCode || "-"}</strong><span class="muted-sub">P1: ${ex.p1Count || 0} / P2: ${ex.p2Count || 0} / P3: ${ex.p3Count || 0}</span></td>
+            <td><strong>${matchedSubs.length}</strong> bài</td>
+            <td style="max-width:260px">
+              <div class="link-box" id="histLink_${ex.id}" style="margin-top:0">${shareUrl}</div>
+              <button type="button" class="small" style="margin-top:4px" onclick="copyTextById('histLink_${ex.id}')">Sao chép link</button>
+            </td>
+            <td>${isLocked ? `<span class="badge-lock">🔒 Đã khóa</span>` : `🔓 Mở`}</td>
+            <td class="actions-cell">
+              <button type="button" class="small primary" onclick="openExamEditor('${ex.id}')">Sửa đáp án</button>
+              <button type="button" class="small" onclick="openExamSbdSummary('${ex.id}')">Xem SBD</button>
+              <button type="button" class="small lock-btn ${isLocked ? "locked" : ""}" onclick="toggleLockExam('${ex.id}')">${isLocked ? "🔒" : "🔓"}</button>
+              <button type="button" class="small danger" onclick="deleteExamHistory('${ex.id}')">Xóa</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.toggleLockExam = async (examId) => {
+      const exams = loadExams();
+      const ex = exams[examId];
+      if (!ex) return;
+      const nextLocked = !Boolean(ex.locked);
+      ex.locked = nextLocked;
+      ex.updatedAt = new Date().toLocaleString("vi-VN");
+      saveExams(exams);
+      await syncExamToFirebase(ex);
+
+      // Đồng bộ khóa/mở toàn bộ bài nộp thuộc đề này trong Hộp kết quả
+      const allSubs = await fetchAllSubmissions();
+      const localSubs = loadSubs();
+      const matchesSub = (r) =>
+        r.examId === examId ||
+        r.linkExamId === examId ||
+        (ex.defaultCode && String(r.code || "").trim() === String(ex.defaultCode).trim());
+
+      for (const r of allSubs) {
+        if (!matchesSub(r)) continue;
+        r.locked = nextLocked;
+        if (r._fbKey) {
+          try {
+            await fetch(`${FIREBASE_DB_URL}/submissions/${r._fbKey}/locked.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(nextLocked)
+            });
+          } catch (e) {
+            console.warn("Firebase exam-sub lock sync lỗi:", e);
+          }
+        }
+      }
+      localSubs.forEach(ls => {
+        if (matchesSub(ls)) ls.locked = nextLocked;
+      });
+      saveSubs(localSubs);
+
+      await renderHistory();
+      await renderInbox();
+    };
+
+    window.deleteExamHistory = async (examId) => {
+      const exams = loadExams();
+      const ex = exams[examId];
+      if (!ex) return;
+      if (!confirm(`Bạn có chắc muốn xóa đề "${ex.title || examId}" khỏi lịch sử không?`)) {
+        return;
+      }
+      delete exams[examId];
+      saveExams(exams);
+      await deleteExamFromFirebase(examId);
+      if (editingExamId === examId) {
+        editingExamId = null;
+        document.getElementById("examEditorArea").innerHTML = "";
+      }
+      await renderHistory();
+    };
+
+    window.openExamEditor = (examId) => {
+      const exams = loadExams();
+      const ex = exams[examId];
+      if (!ex) return;
+      editingExamId = examId;
+      editorDraft = {
+        id: ex.id,
+        title: ex.title || "",
+        defaultCode: ex.defaultCode || "",
+        gasUrl: ex.gasUrl || "",
+        p1Count: Number(ex.p1Count) || 12,
+        p2Count: Number(ex.p2Count) || 4,
+        p3Count: Number(ex.p3Count) || 6,
+        p1Score: ex.p1Score !== undefined ? Number(ex.p1Score) : 3,
+        p2Score: ex.p2Score !== undefined ? Number(ex.p2Score) : 4,
+        p3Score: ex.p3Score !== undefined ? Number(ex.p3Score) : 3,
+        locked: Boolean(ex.locked),
+        createdAt: ex.createdAt || new Date().toLocaleString("vi-VN"),
+        key: JSON.parse(JSON.stringify(ex.key || { p1: {}, p2: {}, p3: {} }))
+      };
+
+      const area = document.getElementById("examEditorArea");
+      area.innerHTML = `
+        <div class="editor-box">
+          <div class="flex-between">
+            <h3 style="margin:0;border:none;padding:0">Sửa đáp án &amp; chấm lại toàn bộ bài nộp: ${ex.title} (${ex.id})</h3>
+            <button type="button" class="small" onclick="closeExamEditor()">Đóng</button>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <div>
+              <label>Tên đề thi</label>
+              <input id="editExamTitle" value="${(editorDraft.title || "").replace(/"/g, "&quot;")}" />
+            </div>
+            <div>
+              <label>Mã đề</label>
+              <input id="editExamCode" value="${(editorDraft.defaultCode || "").replace(/"/g, "&quot;")}" maxlength="4" />
+            </div>
+            <div>
+              <label>GAS Web App URL</label>
+              <input id="editExamGas" value="${(editorDraft.gasUrl || "").replace(/"/g, "&quot;")}" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Điểm Phần I (tổng)</label>
+              <input id="editExamP1Score" type="number" step="0.25" min="0" value="${editorDraft.p1Score}" />
+            </div>
+            <div>
+              <label>Điểm Phần II (tổng)</label>
+              <input id="editExamP2Score" type="number" step="0.25" min="0" value="${editorDraft.p2Score}" />
+            </div>
+            <div>
+              <label>Điểm Phần III (tổng)</label>
+              <input id="editExamP3Score" type="number" step="0.25" min="0" value="${editorDraft.p3Score}" />
+            </div>
+          </div>
+          <h3>Đáp án Phần I</h3>
+          <div class="part1-grid" id="editKeyP1Grid"></div>
+          <h3>Đáp án Phần II</h3>
+          <div class="part2-grid" id="editKeyP2Grid"></div>
+          <h3>Đáp án Phần III</h3>
+          <div class="part3-grid" id="editKeyP3Grid"></div>
+          <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="primary" onclick="saveExamEditAndRegrade()">Lưu đáp án &amp; Chấm lại tất cả bài nộp</button>
+            <button type="button" onclick="closeExamEditor()">Hủy</button>
+          </div>
+          <div id="regradeStatus" style="margin-top:8px;font-size:13px;font-weight:600;color:#15803d"></div>
+        </div>
+      `;
+      renderKeyPart1("editKeyP1Grid", editorDraft.key.p1, editorDraft.p1Count);
+      renderKeyPart2("editKeyP2Grid", editorDraft.key.p2, editorDraft.p2Count);
+      renderKeyPart3("editKeyP3Grid", editorDraft.key.p3, editorDraft.p3Count);
+      area.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
+    window.closeExamEditor = () => {
+      editingExamId = null;
+      editorDraft = null;
+      document.getElementById("examEditorArea").innerHTML = "";
+    };
+
+    window.saveExamEditAndRegrade = async () => {
+      if (!editorDraft) return;
+      const rawEditCode = normalizeExamCode(document.getElementById("editExamCode")?.value || editorDraft.defaultCode);
+      if (rawEditCode.length !== 4) {
+        alert("Mã đề mặc định là bắt buộc và phải gồm đúng 4 chữ số.");
+        document.getElementById("editExamCode")?.focus();
+        return;
+      }
+      const exams = await fetchAllExamsMerged();
+      const duplicateEdit = Object.values(exams).find(
+        ex => ex.id !== editorDraft.id && normalizeExamCode(ex.defaultCode) === rawEditCode
+      );
+      if (duplicateEdit) {
+        alert(`Mã đề ${rawEditCode} đã được dùng cho đề "${duplicateEdit.title || duplicateEdit.id}". Vui lòng chọn mã khác.`);
+        document.getElementById("editExamCode")?.focus();
+        return;
+      }
+      const updatedExam = {
+        ...editorDraft,
+        title: (document.getElementById("editExamTitle")?.value || editorDraft.title || "").trim() || "Đề thi THPTQG 2026",
+        defaultCode: rawEditCode,
+        gasUrl: (document.getElementById("editExamGas")?.value || "").trim(),
+        p1Score: Math.max(0, Number(document.getElementById("editExamP1Score")?.value ?? editorDraft.p1Score ?? 3)),
+        p2Score: Math.max(0, Number(document.getElementById("editExamP2Score")?.value ?? editorDraft.p2Score ?? 4)),
+        p3Score: Math.max(0, Number(document.getElementById("editExamP3Score")?.value ?? editorDraft.p3Score ?? 3)),
+        updatedAt: new Date().toLocaleString("vi-VN")
+      };
+      exams[updatedExam.id] = updatedExam;
+      saveExams(exams);
+      await syncExamToFirebase(updatedExam);
+
+      if (activeExamId === updatedExam.id) {
+        keyState.p1 = JSON.parse(JSON.stringify(updatedExam.key.p1 || {}));
+        keyState.p2 = JSON.parse(JSON.stringify(updatedExam.key.p2 || {}));
+        keyState.p3 = JSON.parse(JSON.stringify(updatedExam.key.p3 || {}));
+        document.getElementById("examTitle").value = updatedExam.title;
+        buildKeyGrids();
+      }
+
+      const allSubs = await fetchAllSubmissions();
+      let regradedCount = 0;
+      const localSubs = loadSubs();
+
+      for (const r of allSubs) {
+        const matchesExam = (r.code && updatedExam.defaultCode) ? (r.code.trim() === updatedExam.defaultCode.trim()) : (r.examId === updatedExam.id || r.linkExamId === updatedExam.id);
+        if (!matchesExam || !r.answers) continue;
+        const grading = evaluateAnswersWithExam(updatedExam, r.answers);
+        r.score = grading.score;
+        r.grading = grading;
+        r.examId = updatedExam.id;
+        r.examTitle = updatedExam.title;
+        r.snapshotDataUrl = renderSheetSnapshotDataUrl(updatedExam, r);
+        regradedCount++;
+
+        if (r._fbKey) {
+          try {
+            await fetch(`${FIREBASE_DB_URL}/submissions/${r._fbKey}.json`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                score: r.score,
+                grading: r.grading,
+                examId: r.examId,
+                examTitle: r.examTitle
+              })
+            });
+          } catch (e) {
+            console.warn("Firebase regrade PATCH lỗi:", e);
+          }
+        }
+      }
+
+      localSubs.forEach(ls => {
+        const matchesExam = (ls.code && updatedExam.defaultCode) ? (ls.code.trim() === updatedExam.defaultCode.trim()) : (ls.examId === updatedExam.id || ls.linkExamId === updatedExam.id);
+        if (!matchesExam || !ls.answers) return;
+        const grading = evaluateAnswersWithExam(updatedExam, ls.answers);
+        ls.score = grading.score;
+        ls.grading = grading;
+        ls.examId = updatedExam.id;
+        ls.examTitle = updatedExam.title;
+        ls.snapshotDataUrl = renderSheetSnapshotDataUrl(updatedExam, ls);
+      });
+      saveSubs(localSubs);
+
+      const st = document.getElementById("regradeStatus");
+      if (st) st.textContent = `Đã lưu đáp án mới và chấm lại ${regradedCount} bài nộp (kèm cập nhật phiếu tô).`;
+      await renderHistory();
+      openExamSbdSummary(updatedExam.id);
+    };
+
+    window.openExamSbdSummary = async (examId) => {
+      const exams = loadExams();
+      const ex = exams[examId];
+      const allSubs = await fetchAllSubmissions();
+      const matched = allSubs.filter(r => (r.code && ex?.defaultCode) ? (r.code.trim() === ex.defaultCode.trim()) : (r.examId === examId || r.linkExamId === examId));
+      const area = document.getElementById("examSbdArea");
+      area.innerHTML = `
+        <div class="sheet-snapshot">
+          <div class="flex-between">
+            <strong>Tổng hợp theo SBD cho đề: ${ex?.title || examId} (${matched.length} bài)</strong>
+            <div style="display:flex;gap:8px">
+              <button type="button" class="small" onclick="jumpToInboxExam('${examId}')">Mở trong Hộp kết quả</button>
+              <button type="button" class="small" onclick="document.getElementById('examSbdArea').innerHTML=''">Đóng</button>
+            </div>
+          </div>
+          <div style="overflow:auto;margin-top:8px">
+            <table>
+              <thead>
+                <tr>
+                  <th>SBD</th>
+                  <th>Họ tên gần nhất</th>
+                  <th>Số lần</th>
+                  <th>TB Phần I</th>
+                  <th>TB Phần II</th>
+                  <th>TB Phần III</th>
+                  <th>Cao / Thấp / TB</th>
+                  <th>Lần gần nhất</th>
+                  <th>Chi tiết</th>
+                </tr>
+              </thead>
+              <tbody id="examSbdStatsBody"></tbody>
+            </table>
+          </div>
+          <div id="examSbdHistoryArea" style="margin-top:10px"></div>
+        </div>
+      `;
+      renderSbdStatsInto(matched, "examSbdStatsBody", "examSbdHistoryArea", "", "");
+    };
+
+    window.jumpToInboxExam = (examId) => {
+      const sel = document.getElementById("inboxExamFilter");
+      if (sel) sel.value = examId;
+      switchTab("inbox");
+    };
+
+    document.getElementById("btnRefreshHistory").onclick = renderHistory;
+    document.getElementById("inboxExamFilter")?.addEventListener("change", renderInbox);
 
     document.getElementById("sbdFilterInput")?.addEventListener("input", () => {
       renderSbdStats(window._inboxCache || loadSubs());
@@ -1316,10 +2219,285 @@
       copyText(txt);
     };
 
+    /* ================= QUẢN LÝ HỌC SINH (SBD) ================= */
+    function loadStudents() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_STUDENTS) || "{}"); } catch { return {}; }
+    }
+    function saveStudents(data) { localStorage.setItem(STORAGE_STUDENTS, JSON.stringify(data)); }
+
+    async function fetchAllStudentsMerged() {
+      const roster = loadStudents();
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/students.json`);
+        if (res.ok) {
+          const remote = await res.json();
+          if (remote && typeof remote === "object") {
+            Object.entries(remote).forEach(([sbd, item]) => {
+              if (item && typeof item === "object") {
+                const cleanSbd = String(item.sbd || sbd).trim();
+                roster[cleanSbd] = { ...roster[cleanSbd], ...item, sbd: cleanSbd };
+              }
+            });
+            saveStudents(roster);
+          }
+        }
+      } catch (e) {
+        console.warn("Firebase students GET lỗi:", e);
+      }
+      return roster;
+    }
+
+    async function syncStudentToFirebase(entry) {
+      try {
+        await fetch(`${FIREBASE_DB_URL}/students/${encodeURIComponent(entry.sbd)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(entry)
+        });
+      } catch (e) {
+        console.warn("Firebase student sync lỗi:", e);
+      }
+    }
+
+    async function deleteStudentFromFirebase(sbd) {
+      try {
+        await fetch(`${FIREBASE_DB_URL}/students/${encodeURIComponent(sbd)}.json`, { method: "DELETE" });
+      } catch (e) {
+        console.warn("Firebase student delete lỗi:", e);
+      }
+    }
+
+    async function renderStudentManager() {
+      const roster = await fetchAllStudentsMerged();
+      const subs = await fetchAllSubmissions();
+      const list = Object.values(roster).sort((a, b) => (a.sbd || "").localeCompare(b.sbd || "", "vi"));
+      const tbody = document.getElementById("studentSbdBody");
+      if (!tbody) return;
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5">Chưa có SBD hợp lệ nào. Hãy thêm SBD ở ô phía trên.</td></tr>`;
+      } else {
+        tbody.innerHTML = list.map(st => {
+          const count = subs.filter(r => (r.sbd || "").trim() === st.sbd).length;
+          const noSubmit = Boolean(st.disabledSubmit);
+          return `
+            <tr>
+              <td><strong>${st.sbd}</strong></td>
+              <td>
+                <input value="${(st.note || "").replace(/"/g, "&quot;")}" placeholder="Nhập tên học sinh / ghi chú..." onchange="updateStudentNote('${encodeURIComponent(st.sbd)}', this.value)" />
+              </td>
+              <td>${noSubmit ? `<span class="badge-lock">🚫 Chặn nộp</span>` : `✅ Được nộp`}</td>
+              <td><strong>${count}</strong> bài</td>
+              <td class="actions-cell">
+                <button type="button" class="small" onclick="selectMgrSbd('${encodeURIComponent(st.sbd)}')">Xem phiếu</button>
+                <button type="button" class="small lock-btn ${noSubmit ? "locked" : ""}" title="${noSubmit ? "Bật lại cho phép nộp bài" : "Chặn nộp bài"}" onclick="toggleDisableStudentSubmit('${encodeURIComponent(st.sbd)}')">${noSubmit ? "🚫 Đang chặn" : "🚫 Chặn nộp"}</button>
+                <button type="button" class="small danger" onclick="deleteStudentSbd('${encodeURIComponent(st.sbd)}')">Xóa</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+      renderMgrSbdStats(subs, roster);
+    }
+
+    window.updateStudentNote = async (encodedSbd, val) => {
+      const sbd = decodeURIComponent(encodedSbd);
+      const roster = loadStudents();
+      if (!roster[sbd]) return;
+      roster[sbd].note = String(val || "").trim();
+      saveStudents(roster);
+      await syncStudentToFirebase(roster[sbd]);
+    };
+
+    window.toggleDisableStudentSubmit = async (encodedSbd) => {
+      const sbd = decodeURIComponent(encodedSbd);
+      const roster = loadStudents();
+      if (!roster[sbd]) return;
+      roster[sbd].disabledSubmit = !Boolean(roster[sbd].disabledSubmit);
+      saveStudents(roster);
+      await syncStudentToFirebase(roster[sbd]);
+      await renderStudentManager();
+    };
+
+    window.deleteStudentSbd = async (encodedSbd) => {
+      const sbd = decodeURIComponent(encodedSbd);
+      const roster = loadStudents();
+      if (!roster[sbd]) return;
+      if (!confirm(`Bạn có chắc muốn xóa SBD ${sbd} khỏi danh sách không?`)) {
+        return;
+      }
+      delete roster[sbd];
+      saveStudents(roster);
+      await deleteStudentFromFirebase(sbd);
+      await renderStudentManager();
+    };
+
+    window.selectMgrSbd = (encodedSbd) => {
+      const sbd = decodeURIComponent(encodedSbd);
+      const sel = document.getElementById("mgrSbdSelect");
+      if (sel) sel.value = sbd;
+      renderMgrSbdStats(window._inboxCache || loadSubs(), loadStudents());
+      window.showSbdHistory(encodedSbd, "mgrSbdHistoryArea");
+    };
+
+    function renderMgrSbdStats(subs, roster) {
+      const filterText = (document.getElementById("mgrSbdFilter")?.value || "").trim().toLowerCase();
+      const selectedSbd = document.getElementById("mgrSbdSelect")?.value || "";
+      const selEl = document.getElementById("mgrSbdSelect");
+      const allSbds = Array.from(new Set([
+        ...Object.keys(roster || {}),
+        ...subs.map(r => (r.sbd || "").trim()).filter(Boolean)
+      ])).sort((a, b) => a.localeCompare(b, "vi"));
+      if (selEl) {
+        selEl.innerHTML = `<option value="">-- Tất cả SBD (${allSbds.length}) --</option>` +
+          allSbds.map(s => `<option value="${s.replace(/"/g, "&quot;")}" ${s === selectedSbd ? "selected" : ""}>${s}</option>`).join("");
+      }
+
+      const groups = new Map();
+      subs.forEach(r => {
+        const sbdKey = (r.sbd || "").trim() || "(Chưa nhập SBD)";
+        const scoreNum = Number(r.score);
+        const parts = computeRecordParts(r);
+        if (!groups.has(sbdKey)) {
+          groups.set(sbdKey, {
+            sbd: sbdKey,
+            note: roster?.[sbdKey]?.note || r.name || "Học sinh",
+            latestTime: r.time || "",
+            scores: Number.isFinite(scoreNum) ? [scoreNum] : [],
+            p1Scores: [parts.p1.score],
+            p2Scores: [parts.p2.score],
+            p3Scores: [parts.p3.score],
+            p1Acc: parts.p1.total ? [parts.p1.right / parts.p1.total] : [],
+            p2Acc: parts.p2.totalFlags ? [parts.p2.rightFlags / parts.p2.totalFlags] : [],
+            p3Acc: parts.p3.total ? [parts.p3.right / parts.p3.total] : [],
+            records: [r]
+          });
+        } else {
+          const g = groups.get(sbdKey);
+          if (Number.isFinite(scoreNum)) g.scores.push(scoreNum);
+          g.p1Scores.push(parts.p1.score);
+          g.p2Scores.push(parts.p2.score);
+          g.p3Scores.push(parts.p3.score);
+          if (parts.p1.total) g.p1Acc.push(parts.p1.right / parts.p1.total);
+          if (parts.p2.totalFlags) g.p2Acc.push(parts.p2.rightFlags / parts.p2.totalFlags);
+          if (parts.p3.total) g.p3Acc.push(parts.p3.right / parts.p3.total);
+          g.records.push(r);
+        }
+      });
+
+      const rows = Array.from(groups.values()).filter(g => {
+        if (selectedSbd && g.sbd !== selectedSbd) return false;
+        if (filterText && !g.sbd.toLowerCase().includes(filterText) && !(g.note || "").toLowerCase().includes(filterText)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById("mgrSbdStatsBody");
+      if (!tbody) return;
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="9">Chưa có bài nộp nào khớp bộ lọc.</td></tr>`;
+        return;
+      }
+      const fmtPart = (scores, acc) => {
+        const sAvg = avg(scores);
+        const aAvg = avg(acc);
+        return `<strong>${sAvg !== null ? sAvg.toFixed(2) : "-"}</strong>${aAvg !== null ? `<span class="muted-sub">${Math.round(aAvg * 100)}% đúng</span>` : ""}`;
+      };
+      tbody.innerHTML = rows.map(g => {
+        const count = g.records.length;
+        const maxScore = g.scores.length ? Math.max(...g.scores).toFixed(2) : "-";
+        const minScore = g.scores.length ? Math.min(...g.scores).toFixed(2) : "-";
+        const avgScore = g.scores.length ? avg(g.scores).toFixed(2) : "-";
+        return `
+          <tr>
+            <td><strong>${g.sbd}</strong></td>
+            <td>${g.note || "-"}</td>
+            <td>${count}</td>
+            <td>${fmtPart(g.p1Scores, g.p1Acc)}</td>
+            <td>${fmtPart(g.p2Scores, g.p2Acc)}</td>
+            <td>${fmtPart(g.p3Scores, g.p3Acc)}</td>
+            <td><strong>${maxScore}</strong> / ${minScore} / ${avgScore}</td>
+            <td>${g.latestTime || "-"}</td>
+            <td><button type="button" class="small" onclick="showSbdHistory('${encodeURIComponent(g.sbd)}', 'mgrSbdHistoryArea')">Xem ${count} đề</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("btnAddStudentSbd")?.addEventListener("click", async () => {
+      const sbd = String(document.getElementById("newStudentSbd")?.value || "").replace(/\D/g, "").slice(0, 8);
+      const note = String(document.getElementById("newStudentNote")?.value || "").trim();
+      if (!sbd) {
+        alert("Vui lòng nhập SBD hợp lệ.");
+        document.getElementById("newStudentSbd")?.focus();
+        return;
+      }
+      const roster = await fetchAllStudentsMerged();
+      roster[sbd] = { sbd, note, disabledSubmit: false };
+      saveStudents(roster);
+      await syncStudentToFirebase(roster[sbd]);
+      document.getElementById("newStudentSbd").value = "";
+      document.getElementById("newStudentNote").value = "";
+      await renderStudentManager();
+    });
+
+    document.getElementById("btnRefreshStudents")?.addEventListener("click", renderStudentManager);
+    document.getElementById("mgrSbdFilter")?.addEventListener("input", () => renderMgrSbdStats(window._inboxCache || loadSubs(), loadStudents()));
+    document.getElementById("mgrSbdSelect")?.addEventListener("change", () => renderMgrSbdStats(window._inboxCache || loadSubs(), loadStudents()));
+    document.getElementById("btnClearMgrSbd")?.addEventListener("click", () => {
+      document.getElementById("mgrSbdFilter").value = "";
+      document.getElementById("mgrSbdSelect").value = "";
+      document.getElementById("mgrSbdHistoryArea").innerHTML = "";
+      renderMgrSbdStats(window._inboxCache || loadSubs(), loadStudents());
+    });
+
+    function initStudentMode() {
+      if (!isStudentLink) return;
+      const tTabs = document.getElementById("teacherTabs");
+      if (tTabs) tTabs.style.display = "none";
+      const stTabs = document.getElementById("studentTabs");
+      if (stTabs) stTabs.style.display = "flex";
+      ["panel-create", "panel-history", "panel-students", "panel-inbox"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.remove("active");
+          el.style.display = "none";
+        }
+      });
+      document.querySelectorAll("#studentTabs button").forEach(b => {
+        b.addEventListener("click", () => switchStudentTab(b.dataset.stab));
+      });
+      document.getElementById("btnStuLookupHistory")?.addEventListener("click", () => {
+        lookupStudentHistory(document.getElementById("stuHistorySbd")?.value || "");
+      });
+      document.getElementById("stuHistorySbd")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") lookupStudentHistory(e.target.value);
+      });
+      document.getElementById("btnStuClearHistory")?.addEventListener("click", () => {
+        const inp = document.getElementById("stuHistorySbd");
+        if (inp) inp.value = "";
+        const st = document.getElementById("stuHistoryStatus");
+        if (st) st.style.display = "none";
+        const body = document.getElementById("stuHistoryBody");
+        if (body) body.innerHTML = "";
+        const snap = document.getElementById("stuHistorySnapshot");
+        if (snap) snap.innerHTML = "";
+      });
+      switchStudentTab("sheet");
+    }
+
     hydrateExamFromUrl();
+    hydrateExamFromFirebaseIfNeeded();
+    updateScoreHints();
+    document.getElementById("shareLinkBox").textContent = buildShareUrl(getCurrentExam(), "");
     buildKeyGrids();
     buildSheet();
-    if (!isStudentLink) {
+    if (isStudentLink) {
+      initStudentMode();
+    } else {
+      document.querySelectorAll(".panel").forEach(p => {
+        p.style.display = p.classList.contains("active") ? "block" : "none";
+      });
+      renderHistory();
+      renderStudentManager();
       renderInbox();
     }
   </script>
